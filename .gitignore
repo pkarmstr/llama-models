@@ -1,0 +1,9 @@
+models/
+_legacy/
+.pi/
+.env
+output.log
+__pycache__/
+*.pyc
+*.gguf
+llama-server-config.ini.tmp
