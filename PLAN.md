@@ -2,10 +2,61 @@
 
 Working dir: `/var/mnt/storage/llama-models` (referred to below as `$ROOT`).
 
-Status: **cleanup done** (2025-09-03). Migration table and models.toml below
-were reconciled against what is actually on disk. **Nothing has been moved
-yet.** Execution is delegated to the user or another agent, and MUST follow
-the live-data safety rules in section 7.
+Status: **Phase A complete** (2025-09-09). Migration table and models.toml
+were reconciled against what is actually on disk. Execution is delegated to
+the user or another agent, and MUST follow the live-data safety rules in
+section 7. See the execution checklist below for progress and
+implementation notes.
+
+## Execution status (checklist)
+
+- [x] **Phase A** — no-filesystem-change setup (done 2025-09-09, commit
+      `ca3c80d`)
+- [ ] **Phase B** — maintenance window: move dirs into `models/`,
+      regenerate ini, sanity-check, user restarts servers
+- [ ] **Phase C** — quarantine old artifacts into `_legacy/`, user tests a
+      download script, final cleanup of PLAN.md/_legacy/
+
+### Phase A implementation notes (2025-09-09)
+
+1. **HF verification (step 1):** all `files` lists checked against live
+   repo trees (HF API, using the user's token).
+   - `Qwen3.8-27B-Q6_K.gguf` was **removed from the HF repo** after the
+     2025-09-03 plan → dropped from the toml `files` list (comment left
+     in place). The on-disk copy is untouched and still served from the
+     ini (generate-config.py scans disk).
+   - `gemma-4-31B-it-IQ4_XS.gguf` (manually copied, no HF cache metadata)
+     **does exist** in `unsloth/gemma-4-31B-it-GGUF` → kept in the list.
+2. **Override glob fix:** the draft's `match = "IQ1*"` cannot match under
+   fnmatch (anchored full-path match; real file is
+   `Qwen3.6-35B-A3B-UD-IQ1_M.gguf`) → changed to `match = "*IQ1*"`.
+3. **generate-config.py layout tolerance:** the scanner accepts BOTH
+   `models/<key>/` (preferred) and top-level `<key>/` — same container
+   paths either way. This lets the preview/diff be produced before the
+   Phase B move.
+4. **Step 4 preview:** produced via a symlink dry-run in
+   `/tmp/llama-dryrun/` (symlinks `models/<new-key>` -> old top-level
+   dirs; no live data touched). Result: 94 sections, zero warnings;
+   spot-checked overrides (IQ1/BF16/12b-BF16), exclusions (mtp-*/dspark/
+   dflash/imatrix), shard grouping, mmproj BF16 preference, Qwen3.8-27B
+   chat-template/reasoning keys, and absence of old-path references.
+   Preview kept at `/tmp/llama-dryrun/llama-server-config.ini`.
+5. **Generated ini keeps `version = 1`** (not in the section 5 spec, but
+   present in the current live ini; the preset reader expects it).
+6. **Generator bug caught in review:** the download-script template was
+   missing the trailing `\` continuation on the repo line when file args
+   follow; fixed and all 16 scripts pass `sh -n`.
+7. **`.pi/` added to .gitignore** (small deviation from section 8: pi
+   session state, not project data).
+8. **First commit (`ca3c80d`):** models.toml, both generators, scripts/
+   (16), .gitignore, .env.example, PLAN.md, and all old top-level
+   artifacts as the rollback baseline. Model-dir CONTENTS are intentionally
+   untracked (data; they land under gitignored `models/` after the move).
+9. **Git identity:** repo-local `keelan <pkarmstr@gmail.com>` (no global
+   identity existed on this machine).
+10. **HF_TOKEN:** user exported it in `~/.bashrc` (works for scripts run
+    from a login shell). `.env` in `$ROOT` is still the belt-and-braces
+    option the scripts source; user to decide (section 7 step 15).
 
 ## ⚠ 0. Live data constraint (read first)
 
