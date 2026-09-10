@@ -2,9 +2,11 @@
 
 Working dir: `/var/mnt/storage/llama-models` (referred to below as `$ROOT`).
 
-Status: **Phase B complete** (2025-09-10). Migration table and models.toml
+Status: **Phase C in progress** (2025-09-10). Migration table and models.toml
 were reconciled against what is actually on disk; model dirs are now under
 `models/` and `llama-server-config.ini` is regenerated for the new layout.
+Phase C steps 13–14 (quarantine + commit) are done; remaining: user tests a
+download script (step 15), then final cleanup of PLAN.md/_legacy/ (step 16).
 Execution is delegated to the user or another agent, and MUST follow the
 live-data safety rules in section 7. See the execution checklist below for
 progress and implementation notes.
@@ -15,8 +17,9 @@ progress and implementation notes.
       `ca3c80d`)
 - [x] **Phase B** — maintenance window: move dirs into `models/`,
       regenerate ini, sanity-check, user restarts servers
-- [ ] **Phase C** — quarantine old artifacts into `_legacy/`, user tests a
-      download script, final cleanup of PLAN.md/_legacy/
+- [~] **Phase C** — quarantine old artifacts into `_legacy/` (done
+      2025-09-10, commit `2929fb9`); remaining: user tests a download
+      script, final cleanup of PLAN.md/_legacy/
 
 ### Phase A implementation notes (2025-09-09)
 
@@ -58,6 +61,30 @@ progress and implementation notes.
 10. **HF_TOKEN:** user exported it in `~/.bashrc` (works for scripts run
     from a login shell). `.env` in `$ROOT` is still the belt-and-braces
     option the scripts source; user to decide (section 7 step 15).
+
+## Phase C implementation notes (2025-09-10)
+
+1. **Quarantine (step 13):** all 16 old top-level `*.sh` scripts,
+   `config.ini`, `generate.py`, `generate-download-script.py`,
+   `output.log`, and `__pycache__/` moved into `_legacy/` (gitignored;
+   previous versions remain in git history). `_legacy/` holds only these
+   artifacts — no model data.
+2. **MiniCPM5 cleanup:** the user had already deleted the
+   `MiniCPM5-1B-GGUF/` dir and its `MiniCPM5-1B-GGUF.sh` script before
+   Phase C. Per section 3, `MiniCPM5-1B-GGUF` was dropped from
+   `ignored-dirs` in models.toml (the list is now empty, so the line was
+   removed; generate-config.py handles its absence). `python3
+   generate-config.py` re-ran with zero warnings and the committed ini is
+   byte-identical.
+3. **Commit (step 14):** `2929fb9` "Quarantine pre-reorg artifacts into
+   _legacy/" — 21 files, 791 deletions.
+4. **Step 15 (user action):** `.env` in `$ROOT` already contains
+   `HF_TOKEN` (user added it 2025-09-10). User to test one download
+   script on the host, e.g. `scripts/unsloth__gemma-4-E2B-it-GGUF.sh`,
+   which also confirms the `ghcr.io/huggingface/huggingface-cli` podman
+   image pulls and runs.
+5. **Step 16 (later, when user is happy):** delete `PLAN.md` and
+   `_legacy/` in a final commit.
 
 ## Phase B implementation notes (2025-09-10)
 
@@ -180,12 +207,11 @@ Removed by the user's cleanup (no longer on disk; dropped from toml):
 `ThinkingCap-Qwen3.6-27B-GGUF`, `nomic-embed-text-1_5`,
 `gemma-4-31B-it-GGUF` (superseded by `gemma4-31B`).
 
-**Also still on disk, user to delete:** `MiniCPM5-1B-GGUF` (user decided
-to drop it 2025-09-03 — small enough to re-download if ever needed). The
-executing agent will NOT move it; the user will `rm` the dir (and its
-`*.sh` script) whenever. Do not re-add a toml entry. It is listed in
-the toml's `ignored-dirs` so generate-config.py does not warn about
-it; drop it from `ignored-dirs` when the dir is deleted.
+**Deleted by the user:** `MiniCPM5-1B-GGUF` (user decided to drop it
+2025-09-03 — small enough to re-download if ever needed). The dir and its
+`*.sh` script were `rm`ed by the user before Phase C; the
+`ignored-dirs` entry was dropped from models.toml (see Phase C notes).
+Do not re-add a toml entry.
 
 **Confirmed with user:** `qwen3_6-27B` vs `Qwen3.6-27B-MTP-GGUF` and
 `qwen3_6-35B` vs `Qwen3.6-35B-A3B-MTP-GGUF` stay as separate dirs/entries —
