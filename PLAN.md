@@ -2,17 +2,18 @@
 
 Working dir: `/var/mnt/storage/llama-models` (referred to below as `$ROOT`).
 
-Status: **Phase A complete** (2025-09-09). Migration table and models.toml
-were reconciled against what is actually on disk. Execution is delegated to
-the user or another agent, and MUST follow the live-data safety rules in
-section 7. See the execution checklist below for progress and
-implementation notes.
+Status: **Phase B complete** (2025-09-10). Migration table and models.toml
+were reconciled against what is actually on disk; model dirs are now under
+`models/` and `llama-server-config.ini` is regenerated for the new layout.
+Execution is delegated to the user or another agent, and MUST follow the
+live-data safety rules in section 7. See the execution checklist below for
+progress and implementation notes.
 
 ## Execution status (checklist)
 
 - [x] **Phase A** — no-filesystem-change setup (done 2025-09-09, commit
       `ca3c80d`)
-- [ ] **Phase B** — maintenance window: move dirs into `models/`,
+- [x] **Phase B** — maintenance window: move dirs into `models/`,
       regenerate ini, sanity-check, user restarts servers
 - [ ] **Phase C** — quarantine old artifacts into `_legacy/`, user tests a
       download script, final cleanup of PLAN.md/_legacy/
@@ -57,6 +58,26 @@ implementation notes.
 10. **HF_TOKEN:** user exported it in `~/.bashrc` (works for scripts run
     from a login shell). `.env` in `$ROOT` is still the belt-and-braces
     option the scripts source; user to decide (section 7 step 15).
+
+## Phase B implementation notes (2025-09-10)
+
+1. **Maintenance window:** pre-flight at 03:40 found **no llama-server
+   processes** (`pgrep -af llama-server` clean) and **no listeners** on
+   8001/58771 (`ss -ltn`) — the servers were already down, so the window
+   was open without user action. The user still restarts the servers
+   after the move (step 11).
+2. **Re-verification (step 7.1):** top-level dir listing matched the
+   section 3 table exactly (16 dirs to move + `MiniCPM5-1B-GGUF` left
+   in place per plan + `__pycache__`/`scripts`). No surprises.
+3. **Moves:** all 16 `mv` renames succeeded; `models/` now holds exactly
+   the 16 `<org>__<repo>` dirs.
+4. **Regeneration:** `python3 generate-config.py` wrote the new ini with
+   zero warnings; 94 sections (same as the Phase A dry-run).
+5. **Sanity checks (step 10), all passed:** every `model =` path exists
+   on disk; every shard group complete (all `-NNNNN-of-NNNNN` siblings
+   present); every `mmproj =` and `chat-template-file =` path exists
+   (incl. the new `/models/froggeric__Qwen-Fixed-Chat-Templates/
+   chat_template.jinja`); no section references an old top-level dir.
 
 ## ⚠ 0. Live data constraint (read first)
 
