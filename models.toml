@@ -213,7 +213,7 @@ ctx-size = "124000"
 spec-type = "draft-mtp"
 spec-draft-n-max = "4"
 reasoning-format = "deepseek"
-chat-template-file = "/models/froggeric__Qwen-Fixed-Chat-Templates/chat_template.jinja"
+chat-template-file = "/llama-cpp/froggeric__Qwen-Fixed-Chat-Templates/chat_template.jinja"
 chat-template-kwargs = '{"reasoning_effort":"medium"}'
 files = [
 	# NOTE: Qwen3.8-27B-Q6_K.gguf was removed from the HF repo after the

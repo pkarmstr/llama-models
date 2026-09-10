@@ -2,7 +2,7 @@
 """Generate llama-server-config.ini from models.toml + a scan of the model dirs.
 
 Usage:
-    python3 generate-config.py [--toml PATH] [--root /models] [--out PATH]
+    python3 generate-config.py [--toml PATH] [--root /llama-cpp] [--out PATH]
 
 Reads models.toml (single source of truth), scans the model directories
 for *.gguf files, groups shards, resolves per-file settings
@@ -223,7 +223,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--toml", default=str(ROOT / "models.toml"),
                     help="path to models.toml (default: %(default)s)")
-    ap.add_argument("--root", default="/models",
+    ap.add_argument("--root", default="/llama-cpp",
                     help="container-style path prefix for all ini paths "
                          "(default: %(default)s)")
     ap.add_argument("--out", default=str(ROOT / "llama-server-config.ini"),
