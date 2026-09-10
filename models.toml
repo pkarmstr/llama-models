@@ -9,11 +9,6 @@
 # generated ini has NO [*] section — each section is fully self-
 # contained.
 
-# Dirs intentionally absent from [models.*] — legacy artifacts the user
-# will rm later. generate-config.py does not warn about these.
-# Remove an entry when its dir is deleted.
-ignored-dirs = ["MiniCPM5-1B-GGUF"]
-
 [defaults]
 # Server-behavior params carried over from the old config.ini [*]
 # section. Deliberately NO sampling params here: temperature/top-p/
