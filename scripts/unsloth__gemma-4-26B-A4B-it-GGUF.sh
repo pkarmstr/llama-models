@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 set -a; . ./.env 2>/dev/null || true; set +a
 podman run --rm -e HF_TOKEN \
 	-v "$PWD/models/unsloth__gemma-4-26B-A4B-it-GGUF:/data" \
-	ghcr.io/huggingface/huggingface-cli \
-	hf download --local-dir /data --max-workers 1 \
+	ghcr.io/astral-sh/uv:python3.12-bookworm \
+	uv run --quiet --with huggingface_hub hf download --local-dir /data --max-workers 1 \
 	unsloth/gemma-4-26B-A4B-it-GGUF \
 	gemma-4-26B-A4B-it-UD-Q4_K_XL.gguf gemma-4-26B-A4B-it-UD-Q5_K_XL.gguf gemma-4-26B-A4B-it-UD-Q6_K_XL.gguf gemma-4-26B-A4B-it-UD-Q8_K_XL.gguf mmproj-BF16.gguf README.md

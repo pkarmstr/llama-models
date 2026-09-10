@@ -9,8 +9,9 @@ Usage:
                                             # generate its script
 
 The generated scripts are run by the USER ON THE HOST (they need podman
-and the ghcr.io/huggingface/huggingface-cli image); they are never
-executed by the generator. See PLAN.md section 6.
+and the public ghcr.io/astral-sh/uv image, which runs `hf` on the fly
+via `uv run --with huggingface_hub`); they are never executed by the
+generator. See PLAN.md section 6.
 
 Stdlib only, except add-mode, which imports huggingface_hub lazily
 (pip install huggingface_hub — only needed for add-mode).
@@ -24,7 +25,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 SCRIPTS = ROOT / "scripts"
-IMAGE = "ghcr.io/huggingface/huggingface-cli"
+# No official HF-CLI container image exists (the ghcr.io/huggingface/
+# huggingface-cli name in the original plan was a hallucination).
+# ghcr.io/astral-sh/uv is public and is the default image Hugging Face
+# itself uses for its Jobs; `uv run` installs huggingface_hub on the fly.
+IMAGE = "ghcr.io/astral-sh/uv:python3.12-bookworm"
 
 
 # ── script generation (shared by both modes) ─────────────────────────
@@ -43,7 +48,8 @@ def script_text(key: str, repo: str, files: list[str]) -> str:
         "podman run --rm -e HF_TOKEN \\",
         f'\t-v "$PWD/models/{key}:/data" \\',
         f"\t{IMAGE} \\",
-        "\thf download --local-dir /data --max-workers 1 \\",
+        "\tuv run --quiet --with huggingface_hub "
+        "hf download --local-dir /data --max-workers 1 \\",
     ]
     if files:
         lines.append(f"\t{repo} \\")

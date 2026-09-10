@@ -81,8 +81,10 @@ progress and implementation notes.
 4. **Step 15 (user action):** `.env` in `$ROOT` already contains
    `HF_TOKEN` (user added it 2025-09-10). User to test one download
    script on the host, e.g. `scripts/unsloth__gemma-4-E2B-it-GGUF.sh`,
-   which also confirms the `ghcr.io/huggingface/huggingface-cli` podman
-   image pulls and runs.
+   which also confirms the `ghcr.io/astral-sh/uv:python3.12-bookworm`
+   podman image pulls and that `uv run --with huggingface_hub hf`
+   works. (The original `ghcr.io/huggingface/huggingface-cli` image
+   does not exist — it was a hallucination in the plan; replaced 2025-09-10.)
 5. **Step 16 (later, when user is happy):** delete `PLAN.md` and
    `_legacy/` in a final commit.
 
@@ -146,8 +148,10 @@ Consequences:
 ## 1. Goals (agreed with user)
 
 1. Keep re-runnable download commands per model (HF repos update files
-   over time), run through **podman** (the `ghcr.io/huggingface/
-   huggingface-cli` image) instead of a host `hf` binary. The scripts
+   over time), run through **podman** (the public `ghcr.io/astral-sh/uv`
+   image, which runs `hf` on the fly via
+   `uv run --with huggingface_hub`) instead of a host `hf` binary.
+   The scripts
    are run by the **user on the host** — the executing agent runs
    inside a container and never executes them itself.
 2. One **single source of truth** (`models.toml`): HF repo id, file list,
@@ -831,7 +835,8 @@ cd "$(dirname "$0")/.."
 set -a; . ./.env 2>/dev/null || true; set +a
 podman run --rm -e HF_TOKEN \
 	-v "$PWD/models/<dir-key>:/data" \
-	ghcr.io/huggingface/huggingface-cli \
+	ghcr.io/astral-sh/uv:python3.12-bookworm \
+	uv run --quiet --with huggingface_hub \
 	hf download --local-dir /data --max-workers 1 \
 	<repo> \
 	<files...>
@@ -840,8 +845,8 @@ podman run --rm -e HF_TOKEN \
 - `<files...>` = the toml `files` list verbatim (exact HF paths; empty
   list = no positional file args, downloads the whole repo).
 - **Run by the user on the host**, not the agent (the agent is inside a
-  container without podman). Needs the `ghcr.io/huggingface/
-  huggingface-cli` image (see the open item in section 9).
+  container without podman). Needs the public `ghcr.io/astral-sh/uv`
+  image (see the open item in section 9).
 - `chmod 0755`.
 - The "Original:" comment line preserves the user's original-style
   `hf download` command verbatim.
@@ -949,8 +954,13 @@ llama-server-config.ini.tmp
 - **Server stop/start is the user's job** (confirmed): the executing
   agent waits for the user to stop the servers before moving anything,
   and hands back to the user for the restart.
-- Podman image `ghcr.io/huggingface/huggingface-cli`: the user confirms
-  it pulls cleanly on the host (the download scripts run there, not in
+- Podman image: the plan originally named `ghcr.io/huggingface/
+  huggingface-cli`, which **does not exist** (a hallucination — ghcr.io
+  403s it like any nonexistent package). Replaced 2025-09-10 with the
+  public `ghcr.io/astral-sh/uv:python3.12-bookworm` image (the default
+  image Hugging Face itself uses for its Jobs); scripts run `hf` via
+  `uv run --with huggingface_hub`. The user still needs to confirm it
+  pulls cleanly on the host (the download scripts run there, not in
   this container).
 - add-mode (file picker) imports `huggingface_hub` *inside this
   container*: `pip install huggingface_hub` only needed if the user
