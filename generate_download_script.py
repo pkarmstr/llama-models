@@ -20,6 +20,8 @@ import os
 import sys
 from pathlib import Path
 
+from huggingface_hub import HfApi
+
 ROOT = Path(__file__).resolve().parent
 SCRIPTS = ROOT / "scripts"
 # No official HF-CLI container image exists (the ghcr.io/huggingface/
@@ -164,18 +166,15 @@ def interactive_pick(repo_id: str, api) -> list[str]:
 
 
 def main() -> None:
-    try:
-        from huggingface_hub import HfApi
-    except ImportError:
-        sys.exit("error: needs huggingface_hub (pip install huggingface_hub)")
-
-    repo = prompt("Hugging Face repo name (e.g. unsloth/gemma-4-31B-it-GGUF)")
+    repo = prompt("Hugging Face repo name (e.g. unsloth/gemma-4-31B-it-GGUF): ")
     if not repo:
         sys.exit("No repo name given. Exiting.")
     default_key = repo.split("/", 1)[1]
-    key = prompt("Local directory key (dir under models/)", default=default_key)
+    key = prompt("Local directory key (dir under models/): ", default=default_key)
     if (SCRIPTS / f"{key}.sh").exists():
-        sys.exit(f"error: {SCRIPTS / f'{key}.sh'} already exists")
+        answer = prompt(f"{SCRIPTS / f'{key}.sh'} already exists. Overwrite? (y/N): ", "n")
+        if answer.lower() not in ("y", "yes"):
+            sys.exit("Aborted.")
 
     api = HfApi()
     files = interactive_pick(repo, api)
