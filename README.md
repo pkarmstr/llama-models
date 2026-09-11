@@ -4,9 +4,10 @@ Model download scripts and llama.cpp server config, driven by toml
 config files:
 
 - `defaults.toml` — shared `[defaults]` + `[families.*]` definitions
-- `models.toml` — shared catalog of known models (dir names only, no
-  file names — the generator scans the dirs)
-- `machines/<name>.toml` — per-machine model selection + overrides
+  + the `[models.*]` catalog (dir names only, no file names — the
+  generator scans the dirs)
+- `machines/<name>.toml` — per-machine model selection + per-file
+  overrides
 - `generate-config.py` — toml files + `models/` scan → `llama-server-config.ini`
 - `generate_download_script.py` — interactive file picker → `scripts/<model>.sh`
 
@@ -27,16 +28,23 @@ uv run generate-config.py nevua-ketana \
 uv run generate-config.py nevua-ketana \
     --family gemma                           # only that family
 uv run generate-config.py --help             # options: --model, --family,
-                                             # --defaults, --catalog,
-                                             # --machines-dir, --root, --out
+                                             # --defaults, --machines-dir,
+                                             # --root, --out
 
 uv run generate_download_script.py # interactive; writes scripts/<model>.sh
 ```
 
 `--model` wins over `--family`. A machine file may set a top-level
 `include = ["<dir key>", ...]` to restrict which models it serves; its
-`[defaults]` and `[models."<dir key>"]` sections override the shared
-defaults and catalog (see `machines/nevua-ketana.toml` for a template).
+`[defaults]`, `[models."<dir key>"]` and `[[models."<dir key>".overrides]]`
+sections override the shared defaults and catalog (see
+`machines/nevua-ketana.toml`).
+
+Per-model MTP / speculative-decoding settings (spec-type,
+spec-draft-n-max, model-draft) and chat-template info live in the
+`[models.*]` catalog in `defaults.toml`, sourced from the unsloth.ai
+model pages. A relative `model-draft` path is resolved against the
+model dir; the generator warns if the draft file isn't on disk yet.
 
 The generated `scripts/*.sh` are meant to be run **on the host** (they
 wrap podman + `uv run --with huggingface_hub`), not inside this project's

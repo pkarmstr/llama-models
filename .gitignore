@@ -6,4 +6,5 @@ output.log
 __pycache__/
 *.pyc
 *.gguf
+llama-server-config.ini
 llama-server-config.ini.tmp

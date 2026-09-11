@@ -2,9 +2,10 @@
 
 ## Repository layout
 
-- `defaults.toml` — shared `[defaults]` + `[families.*]` definitions
-- `models.toml` — shared model catalog (dir names only; no file names)
-- `machines/<name>.toml` — per-machine model selection + overrides
+- `defaults.toml` — shared `[defaults]` + `[families.*]` definitions +
+  the `[models.*]` catalog (dir names only; no file names; per-model
+  MTP/spec + chat-template settings from the unsloth.ai pages)
+- `machines/<name>.toml` — per-machine model selection + per-file overrides
 - `generate-config.py` — reads the toml files + scans `models/` -> `llama-server-config.ini`
   (`generate-config.py [machine] [--model KEY] [--family FAM]`)
 - `generate_download_script.py` — interactive picker -> `scripts/<model>.sh`

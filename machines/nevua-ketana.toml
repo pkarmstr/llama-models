@@ -6,11 +6,11 @@
 #
 # Merge order per section:
 #   defaults.toml [defaults] -> this file's [defaults] -> family
-#   -> models.toml [models."<key>"] -> this file's [models."<key>"]
-#   -> first matching override (models.toml, then this file)
+#   -> defaults.toml [models."<key>"] -> this file's [models."<key>"]
+#   -> first matching override (defaults.toml, then this file)
 #
 # Selection:
-#   - no `include` key  -> every servable model in models.toml
+#   - no `include` key  -> every servable model in defaults.toml
 #   - `include` present -> only those model dir keys (still further
 #     filtered by --model / --family; --model wins over --family)
 
@@ -22,11 +22,20 @@
 # parallel = "2"
 # ctx-size = "16384"
 
-# Per-model overrides for this machine only, e.g.:
+# ── Per-model / per-file overrides for this machine ─────────────────
 #
-# [models."gemma-4-31B-it-GGUF"]
-# ctx-size = "8192"
-#
-# [[models."gemma-4-31B-it-GGUF".overrides]]
-# match = "BF16/*"
-# ctx-size = "32000"
+# The BF16 quants of the MTP repos and the 12B Gemma are large enough
+# that the full model ctx-size doesn't fit alongside the weights; cap
+# them at 32000 here.
+
+[[models."Qwen3.6-27B-MTP-GGUF".overrides]]
+match = "BF16/*"
+ctx-size = "32000"
+
+[[models."Qwen3.6-35B-A3B-MTP-GGUF".overrides]]
+match = "BF16/*"
+ctx-size = "32000"
+
+[[models."gemma-4-12b-it-GGUF".overrides]]
+match = "gemma-4-12b-it-BF16.gguf"
+ctx-size = "32000"

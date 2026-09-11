@@ -1,15 +1,23 @@
-# defaults.toml — shared defaults and family definitions.
+# defaults.toml — shared defaults, family definitions, and the model catalog.
 #
 #   [defaults]   merged into every generated ini section.
-#   [families.*] merged in per model via its `family` key in models.toml.
+#   [families.*] merged in per model via its `family` key in [models.*].
+#   [models.*]   the shared catalog of known models (dir names only; no
+#                file names — generate-config.py scans the dirs itself).
 #
-# Machine-specific overrides live in machines/<name>.toml and are
-# applied on top of [defaults] here (see generate-config.py).
+# Machine-specific model selection and overrides (including per-file
+# `overrides`) live in machines/<name>.toml and are applied on top of
+# this file (see generate-config.py).
 #
-# Inheritance order: [defaults] -> machine [defaults] -> family ->
-# models.toml [models."<key>"] -> machine [models."<key>"] -> first
-# matching override (catalog, then machine). The generated ini has NO
-# [*] section — each section is fully self-contained.
+# Inheritance order: [defaults] -> machine [defaults] -> family
+# -> [models."<key>"] -> machine [models."<key>"] -> first matching
+# override (catalog, then machine). The generated ini has NO [*]
+# section — each section is fully self-contained.
+#
+# Per-model MTP / speculative-decoding and chat-template notes come
+# from the unsloth.ai model pages (fetched 2026-09-11). ctx-size is
+# the model's maximum context window per those pages (existing
+# practical values kept where already set).
 
 [defaults]
 # Server-behavior params carried over from the old config.ini [*]
@@ -82,3 +90,166 @@ top-k = "64"
 [families.deepseek]
 temperature = "1.0"
 top-p = "0.95"
+
+# ── Model catalog (folded in from models.toml, 2026-09-11) ──────────
+#
+# Each [models."<dir>"] section names a directory under models/ (or at
+# the repo top level during the migration window). No file names are
+# listed here: generate-config.py traverses the directory itself and
+# serves every *.gguf it finds (shard groups grouped, mmproj/imatrix/
+# dflash/mtp files skipped). Use `exclude` globs to hide files, and
+# `overrides` (glob-matched on the first shard's path) for per-quant
+# settings — per-machine overrides go in machines/<name>.toml.
+#
+# `model-draft` may be a path relative to the model dir; the generator
+# resolves it against the container model root and warns if the file
+# is missing on disk.
+
+# ── Qwen ─────────────────────────────────────────────────────────────
+
+# unsloth.ai/docs/models/qwen3.5 — 256K max context. Qwen trained MTP
+# into Qwen3.5, but the MTP layers ship in separate
+# unsloth/Qwen3.5-*-MTP-GGUF repos which we don't host, so no spec
+# settings here. Thinking is toggled via
+# --chat-template-kwargs '{"enable_thinking":true|false}'.
+[models."Qwen3.5-9B-GGUF"]
+repo = "unsloth/Qwen3.5-9B-GGUF"
+family = "qwen35"
+ctx-size = "262144"
+
+# unsloth.ai/docs/models/qwen3.6 "MTP Guide" — MTP layers are built
+# into the GGUFs of this repo; unsloth recommends
+# --spec-type draft-mtp --spec-draft-n-max 2 (2 is the best starting
+# point; performance is hardware-dependent, try 1-6). MTP needs ~1GB
+# extra RAM/VRAM headroom.
+[models."Qwen3.6-27B-MTP-GGUF"]
+repo = "unsloth/Qwen3.6-27B-MTP-GGUF"
+family = "qwen36"
+ctx-size = "128000"
+spec-type = "draft-mtp"
+spec-draft-n-max = "2"
+
+# unsloth.ai/docs/models/qwen3.6 "MTP Guide" — same MTP setup as the
+# 27B MTP repo (layers built in, --spec-draft-n-max 2 recommended;
+# MoE models see a smaller ~1.15-1.25x speedup than dense).
+[models."Qwen3.6-35B-A3B-MTP-GGUF"]
+repo = "unsloth/Qwen3.6-35B-A3B-MTP-GGUF"
+family = "qwen36"
+ctx-size = "128000"
+spec-type = "draft-mtp"
+spec-draft-n-max = "2"
+# Carried over from the retired non-MTP 35B-A3B entry.
+presence-penalty = "1.5"
+
+# unsloth.ai/docs/models/qwen3.8 — 256K context window. The Dynamic
+# V3.0 GGUFs ship with MTP enabled (layers built in); keep 1-2GB
+# extra headroom for it. Chat template: the froggeric fixed template
+# (separate repo below) with reasoning_effort=medium.
+[models."Qwen3.8-27B-GGUF"]
+repo = "unsloth/Qwen3.8-27B-GGUF"
+family = "qwen38"
+ctx-size = "124000"
+spec-type = "draft-mtp"
+spec-draft-n-max = "4"
+reasoning-format = "deepseek"
+chat-template-file = "/llama-cpp/models/froggeric__Qwen-Fixed-Chat-Templates/chat_template.jinja"
+chat-template-kwargs = '{"reasoning_effort":"medium"}'
+
+# unsloth.ai/docs/models/qwen3.8-next — 262,144 max context. MTP runs
+# via a separate shared MTP module (excludes embed_tokens, shares it
+# with the main model, saves ~1-2GB):
+#   -md MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf
+#   --spec-type draft-mtp --spec-draft-n-max 5
+# The module (2.8GB) is listed in scripts/Qwen3.8-Flash-Next-GGUF.sh;
+# run it before relying on the spec settings below.
+[models."Qwen3.8-Flash-Next-GGUF"]
+repo = "unsloth/Qwen3.8-Flash-Next-GGUF"
+family = "qwen38"
+ctx-size = "262144"
+spec-type = "draft-mtp"
+spec-draft-n-max = "5"
+model-draft = "MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf"
+chat-template-file = "/llama-cpp/models/froggeric__Qwen-Fixed-Chat-Templates/chat_template.jinja"
+chat-template-kwargs = '{"reasoning_effort":"medium"}'
+
+# Not a model: jinja chat templates used via chat-template-file above.
+[models."froggeric__Qwen-Fixed-Chat-Templates"]
+repo = "froggeric/Qwen-Fixed-Chat-Templates"
+serve = false
+
+# ── Gemma ────────────────────────────────────────────────────────────
+# unsloth.ai/docs/models/gemma-4 — max context is 128K for E2B/E4B and
+# 262,144 for 12B/26B-A4B/31B. Gemma 4 MTP: Google trained separate
+# MTP layers, uploaded as mtp-*.gguf alongside the regular GGUFs in
+# each repo (no separate repo needed). Thinking is toggled via
+# --chat-template-kwargs '{"enable_thinking":true|false}'.
+
+[models."gemma-4-31B-it-GGUF"]
+repo = "unsloth/gemma-4-31B-it-GGUF"
+family = "gemma"
+ctx-size = "262144"
+# MTP: unsloth's llama-server command for 31B is
+# --spec-type draft-mtp --spec-draft-n-max 4, but our local copy has
+# no mtp-*.gguf yet — re-run scripts/gemma-4-31B-it-GGUF.sh (with the
+# mtp file selected) to enable it.
+
+[models."gemma-4-26B-A4B-it-GGUF"]
+repo = "unsloth/gemma-4-26B-A4B-it-GGUF"
+family = "gemma"
+ctx-size = "262144"
+# MTP: same as 31B (mtp-*.gguf not in our local copy yet).
+
+[models."gemma-4-12b-it-GGUF"]
+repo = "unsloth/gemma-4-12b-it-GGUF"
+family = "gemma"
+ctx-size = "262144"
+# MTP module mtp-gemma-4-12b-it.gguf is in the dir; unsloth's
+# llama.cpp commands for 12B use --spec-type draft-mtp
+# --spec-draft-n-max 2.
+spec-type = "draft-mtp"
+spec-draft-n-max = "2"
+model-draft = "mtp-gemma-4-12b-it.gguf"
+
+[models."gemma-4-E4B-it-GGUF"]
+repo = "unsloth/gemma-4-E4B-it-GGUF"
+family = "gemma"
+ctx-size = "131072"
+
+[models."gemma-4-E2B-it-GGUF"]
+repo = "unsloth/gemma-4-E2B-it-GGUF"
+family = "gemma"
+ctx-size = "131072"
+
+# unsloth.ai/docs/models/diffusiongemma — 256K context. No MTP.
+[models."diffusiongemma-26B-A4B-it-GGUF"]
+repo = "unsloth/diffusiongemma-26B-A4B-it-GGUF"
+family = "gemma"
+ctx-size = "262144"
+
+# ── DeepSeek / other ─────────────────────────────────────────────────
+
+# unsloth.ai/docs/models/deepseek-v4 — maximum context window
+# 1,048,576 (1M). DSpark (DeepSeek's successor to naive MTP, up to
+# ~2x faster decode) runs via the local BF16 drafter:
+#   -md dspark/dspark-DeepSeek-V4-Flash-0731-BF16.gguf
+#   --spec-type draft-dspark --spec-draft-n-max 3   (good default)
+# DSpark needs ~10GB extra memory (the drafter file is ~11GB), so on
+# tight machines consider dropping the spec settings via a machine
+# override or capping ctx-size. The improved DeepSeek-V4 jinja chat
+# template is built into the GGUF; thinking toggles via
+# --chat-template-kwargs (enable_thinking / reasoning_effort).
+[models."DeepSeek-V4-Flash-0731-GGUF"]
+repo = "unsloth/DeepSeek-V4-Flash-0731-GGUF"
+family = "deepseek"
+ctx-size = "1048576"
+exclude = ["dspark/*"]
+spec-type = "draft-dspark"
+spec-draft-n-max = "3"
+model-draft = "dspark/dspark-DeepSeek-V4-Flash-0731-BF16.gguf"
+
+# unsloth.ai/docs/models/muse-glimmer — max context 131,072 (default)
+# up to 262,144. No MTP.
+[models."Muse-Glimmer-30B-GGUF"]
+repo = "unsloth/Muse-Glimmer-30B-GGUF"
+family = "muse"
+ctx-size = "262144"
