@@ -1,5 +1,4 @@
 models/
-_legacy/
 .pi/
 .env
 output.log

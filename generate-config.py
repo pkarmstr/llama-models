@@ -7,7 +7,7 @@ Usage:
 Reads models.toml (single source of truth), scans the model directories
 for *.gguf files, groups shards, resolves per-file settings
 (defaults -> family -> directory -> first matching override) and writes
-the ini atomically. Stdlib only. See PLAN.md section 5.
+the ini atomically. Stdlib only.
 
 During the migration window the model dirs may still live at the top
 level instead of under models/; both layouts map to the same container
@@ -163,7 +163,7 @@ def warn_orphan_dirs(data: dict) -> None:
 
     for d in sorted(ROOT.iterdir()):
         if not d.is_dir() or d.name in (".git", "models", "scripts",
-                                       "__pycache__", "_legacy"):
+                                       "__pycache__"):
             continue
         if d.name in ignored:
             continue

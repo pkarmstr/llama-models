@@ -3,7 +3,6 @@
 #   generate-config.py     reads this file + scans models/  -> llama-server-config.ini
 #   generate-downloads.py  reads this file                  -> scripts/<model>.sh
 #
-# See PLAN.md section 4.1 for the schema.
 # Inheritance: defaults -> family -> directory -> first matching override.
 # [defaults] is merged into every section at generation time; the
 # generated ini has NO [*] section — each section is fully self-

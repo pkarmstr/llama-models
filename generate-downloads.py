@@ -11,7 +11,7 @@ Usage:
 The generated scripts are run by the USER ON THE HOST (they need podman
 and the public ghcr.io/astral-sh/uv image, which runs `hf` on the fly
 via `uv run --with huggingface_hub`); they are never executed by the
-generator. See PLAN.md section 6.
+generator.
 
 Stdlib only, except add-mode, which imports huggingface_hub lazily
 (pip install huggingface_hub — only needed for add-mode).
