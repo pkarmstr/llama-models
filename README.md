@@ -14,8 +14,7 @@ See `AGENTS.md` for layout and warnings (do not search `models/`).
 - [x] AGENTS.md
 - [ ] make the hf script output json
 - [ ] make sure the perms are correct for the hf volume mount (add `:z` to the end?)
-- [ ] sync the changes to the directory and podman quadlet back with ignition repo
-- [ ] add a per-machine generate command
-- [ ] make sure we have a similar generate command like previously
+- [ ] sync the changes to the directory structure and podman quadlet back with ignition repo
+- [ ] add a per-machine generate command (e.g. one for nevua-ketana, one for hava-amina)
 - [ ] actually read the code and make sure I understand how to run commands
-- [ ] add model size to the name in the llama-config
+- [ ] add model size in GB to the name in the llama-config
