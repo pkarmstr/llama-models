@@ -172,7 +172,7 @@ def main() -> None:
     repo = prompt("Hugging Face repo name (e.g. unsloth/gemma-4-31B-it-GGUF)")
     if not repo:
         sys.exit("No repo name given. Exiting.")
-    default_key = repo.replace("/", "__")
+    default_key = repo.split("/", 1)[1]
     key = prompt("Local directory key (dir under models/)", default=default_key)
     if (SCRIPTS / f"{key}.sh").exists():
         sys.exit(f"error: {SCRIPTS / f'{key}.sh'} already exists")

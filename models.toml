@@ -81,7 +81,7 @@ top-p = "0.95"
 
 # ── Qwen ─────────────────────────────────────────────────────────────
 
-[models."unsloth__Qwen3.5-9B-GGUF"]
+[models."Qwen3.5-9B-GGUF"]
 repo = "unsloth/Qwen3.5-9B-GGUF"
 family = "qwen35"
 ctx-size = "262144"
@@ -93,7 +93,7 @@ files = [
 	"README.md",
 ]
 
-[models."unsloth__Qwen3.6-27B-GGUF"]
+[models."Qwen3.6-27B-GGUF"]
 repo = "unsloth/Qwen3.6-27B-GGUF"
 family = "qwen36"
 ctx-size = "262144"
@@ -108,7 +108,7 @@ files = [
 	"README.md",
 ]
 
-[models."unsloth__Qwen3.6-27B-MTP-GGUF"]
+[models."Qwen3.6-27B-MTP-GGUF"]
 repo = "unsloth/Qwen3.6-27B-MTP-GGUF"
 family = "qwen36"
 ctx-size = "128000"
@@ -125,11 +125,11 @@ files = [
 	"README.md",
 ]
 
-	[[models."unsloth__Qwen3.6-27B-MTP-GGUF".overrides]]
+	[[models."Qwen3.6-27B-MTP-GGUF".overrides]]
 	match = "BF16/*"
 	ctx-size = "32000"
 
-[models."unsloth__Qwen3.6-35B-A3B-GGUF"]
+[models."Qwen3.6-35B-A3B-GGUF"]
 repo = "unsloth/Qwen3.6-35B-A3B-GGUF"
 family = "qwen36"
 presence-penalty = "1.5"
@@ -167,17 +167,17 @@ files = [
 	"README.md",
 ]
 
-	[[models."unsloth__Qwen3.6-35B-A3B-GGUF".overrides]]
+	[[models."Qwen3.6-35B-A3B-GGUF".overrides]]
 	match = "*IQ1*"
 	ctx-size = "128000"
 
-	[[models."unsloth__Qwen3.6-35B-A3B-GGUF".overrides]]
+	[[models."Qwen3.6-35B-A3B-GGUF".overrides]]
 	match = "BF16/*"
 	ctx-size = "32000"
 	cache-type-k = "q8_0"
 	cache-type-v = "q8_0"
 
-[models."unsloth__Qwen3.6-35B-A3B-MTP-GGUF"]
+[models."Qwen3.6-35B-A3B-MTP-GGUF"]
 repo = "unsloth/Qwen3.6-35B-A3B-MTP-GGUF"
 family = "qwen36"
 ctx-size = "128000"
@@ -195,11 +195,11 @@ files = [
 	"README.md",
 ]
 
-	[[models."unsloth__Qwen3.6-35B-A3B-MTP-GGUF".overrides]]
+	[[models."Qwen3.6-35B-A3B-MTP-GGUF".overrides]]
 	match = "BF16/*"
 	ctx-size = "32000"
 
-[models."unsloth__Qwen3.8-27B-GGUF"]
+[models."Qwen3.8-27B-GGUF"]
 repo = "unsloth/Qwen3.8-27B-GGUF"
 family = "qwen38"
 ctx-size = "124000"
@@ -225,11 +225,11 @@ files = [
 	"README.md",
 ]
 
-	[[models."unsloth__Qwen3.8-27B-GGUF".overrides]]
+	[[models."Qwen3.8-27B-GGUF".overrides]]
 	match = "BF16/*"
 	ctx-size = "32000"
 
-[models."unsloth__Qwen3.8-Flash-Next-GGUF"]
+[models."Qwen3.8-Flash-Next-GGUF"]
 repo = "unsloth/Qwen3.8-Flash-Next-GGUF"
 family = "qwen38"
 files = [
@@ -290,7 +290,7 @@ files = [
 
 # ── Gemma ────────────────────────────────────────────────────────────
 
-[models."unsloth__gemma-4-31B-it-GGUF"]
+[models."gemma-4-31B-it-GGUF"]
 repo = "unsloth/gemma-4-31B-it-GGUF"
 family = "gemma"
 files = [
@@ -305,7 +305,7 @@ files = [
 	"README.md",
 ]
 
-[models."unsloth__gemma-4-26B-A4B-it-GGUF"]
+[models."gemma-4-26B-A4B-it-GGUF"]
 repo = "unsloth/gemma-4-26B-A4B-it-GGUF"
 family = "gemma"
 files = [
@@ -317,7 +317,7 @@ files = [
 	"README.md",
 ]
 
-[models."unsloth__gemma-4-12b-it-GGUF"]
+[models."gemma-4-12b-it-GGUF"]
 repo = "unsloth/gemma-4-12b-it-GGUF"
 family = "gemma"
 files = [
@@ -326,11 +326,11 @@ files = [
 	"mmproj-BF16.gguf",
 ]
 
-	[[models."unsloth__gemma-4-12b-it-GGUF".overrides]]
+	[[models."gemma-4-12b-it-GGUF".overrides]]
 	match = "gemma-4-12b-it-BF16.gguf"
 	ctx-size = "32000"
 
-[models."unsloth__gemma-4-E4B-it-GGUF"]
+[models."gemma-4-E4B-it-GGUF"]
 repo = "unsloth/gemma-4-E4B-it-GGUF"
 family = "gemma"
 files = [
@@ -342,7 +342,7 @@ files = [
 	"README.md",
 ]
 
-[models."unsloth__gemma-4-E2B-it-GGUF"]
+[models."gemma-4-E2B-it-GGUF"]
 repo = "unsloth/gemma-4-E2B-it-GGUF"
 family = "gemma"
 files = [
@@ -351,7 +351,7 @@ files = [
 	"README.md",
 ]
 
-[models."unsloth__diffusiongemma-26B-A4B-it-GGUF"]
+[models."diffusiongemma-26B-A4B-it-GGUF"]
 repo = "unsloth/diffusiongemma-26B-A4B-it-GGUF"
 family = "gemma"
 files = [
@@ -363,7 +363,7 @@ files = [
 
 # ── DeepSeek / other ─────────────────────────────────────────────────
 
-[models."unsloth__DeepSeek-V4-Flash-0731-GGUF"]
+[models."DeepSeek-V4-Flash-0731-GGUF"]
 repo = "unsloth/DeepSeek-V4-Flash-0731-GGUF"
 family = "deepseek"
 exclude = ["dspark/*"]
@@ -383,7 +383,7 @@ files = [
 	"README.md",
 ]
 
-[models."unsloth__Muse-Glimmer-30B-GGUF"]
+[models."Muse-Glimmer-30B-GGUF"]
 repo = "unsloth/Muse-Glimmer-30B-GGUF"
 family = "muse"
 files = [
