@@ -17,6 +17,7 @@ Stdlib only, except huggingface_hub, which is imported lazily
 """
 
 import os
+import readline  # noqa: F401  (enables arrow-key editing in input())
 import sys
 from pathlib import Path
 
