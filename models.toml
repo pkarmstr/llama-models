@@ -1,7 +1,6 @@
 # models.toml — single source of truth for model downloads and server config.
 #
-#   generate-config.py     reads this file + scans models/  -> llama-server-config.ini
-#   generate-downloads.py  reads this file                  -> scripts/<model>.sh
+#   generate-config.py  reads this file + scans models/ -> llama-server-config.ini
 #
 # Inheritance: defaults -> family -> directory -> first matching override.
 # [defaults] is merged into every section at generation time; the

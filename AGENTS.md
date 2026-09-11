@@ -4,7 +4,7 @@
 
 - `models.toml` — single source of truth for model downloads and server config
 - `generate-config.py` — reads `models.toml` + scans `models/` -> `llama-server-config.ini`
-- `generate-downloads.py` — reads `models.toml` -> `scripts/<model>.sh`
+- `generate_download_script.py` — interactive picker -> `scripts/<model>.sh`
 - `scripts/` — generated per-model download scripts (run on the host, not in the container)
 - `models/` — **contains many very large GGUF model files (multi-GB each)**
 

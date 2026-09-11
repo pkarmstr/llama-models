@@ -5,7 +5,7 @@ source of truth:
 
 - `models.toml` — model definitions
 - `generate-config.py` — `models.toml` + `models/` scan → `llama-server-config.ini`
-- `generate-downloads.py` — `models.toml` → `scripts/<model>.sh`
+- `generate_download_script.py` — interactive file picker → `scripts/<model>.sh`
 
 See `AGENTS.md` for layout and warnings (do not search `models/`).
 
