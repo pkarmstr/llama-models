@@ -18,3 +18,4 @@ See `AGENTS.md` for layout and warnings (do not search `models/`).
 - [ ] add a per-machine generate command (e.g. one for nevua-ketana, one for hava-amina)
 - [ ] actually read the code and make sure I understand how to run commands
 - [ ] add model size in GB to the name in the llama-config
+- [ ] create an actual uv project, add tests
