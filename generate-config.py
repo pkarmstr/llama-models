@@ -29,6 +29,7 @@ paths, so the scanner accepts either (models/ preferred).
 
 import argparse
 import fnmatch
+import math
 import os
 import re
 import sys
@@ -240,7 +241,9 @@ def generate(base: dict, catalog: dict, machine: dict, keys: list[str],
 
         for g in groups:
             settings = resolve_settings(base, machine, key, model, g["relpath"])
-            name = f"{short}-{quant_of(Path(g['relpath']).name)}"
+            size_gb = math.ceil(sum((dirpath / s).stat().st_size
+                                    for s in g["shards"]) / 1e9)
+            name = f"{short}-{quant_of(Path(g['relpath']).name)}-{size_gb}GB"
             n = used_names.get(name, 0) + 1
             used_names[name] = n
             if n > 1:
