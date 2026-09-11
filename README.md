@@ -9,6 +9,24 @@ source of truth:
 
 See `AGENTS.md` for layout and warnings (do not search `models/`).
 
+## Usage
+
+This is a uv project (scripts-only, `package = false`). Set up the
+environment once, then run the scripts through `uv run`:
+
+```sh
+uv sync                            # create .venv from uv.lock
+
+uv run generate-config.py          # regenerate llama-server-config.ini
+uv run generate-config.py --help   # options: --toml, --root, --out
+
+uv run generate_download_script.py # interactive; writes scripts/<model>.sh
+```
+
+The generated `scripts/*.sh` are meant to be run **on the host** (they
+wrap podman + `uv run --with huggingface_hub`), not inside this project's
+env.
+
 ## TODO
 
 - [x] AGENTS.md
@@ -18,4 +36,5 @@ See `AGENTS.md` for layout and warnings (do not search `models/`).
 - [ ] add a per-machine generate command (e.g. one for nevua-ketana, one for hava-amina)
 - [ ] actually read the code and make sure I understand how to run commands
 - [ ] add model size in GB to the name in the llama-config
-- [ ] create an actual uv project, add tests
+- [x] create an actual uv project
+- [ ] add tests

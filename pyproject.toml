@@ -1,0 +1,17 @@
+[project]
+name = "llama-models"
+version = "0.1.0"
+description = "Model download + llama-server config generator"
+readme = "README.md"
+authors = [
+    { name = "keelan", email = "pkarmstr@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = []
+
+[dependency-groups]
+dev = ["huggingface-hub"]
+
+[tool.uv]
+# Scripts-only repo, not a distributable package
+package = false
