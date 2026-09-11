@@ -1,83 +1,18 @@
-# models.toml — single source of truth for model downloads and server config.
+# models.toml — shared catalog of known models (the "what exists" list).
 #
-#   generate-config.py  reads this file + scans models/ -> llama-server-config.ini
+#   generate-config.py  reads defaults.toml + this file (+ optionally a
+#   machine file from machines/) and scans models/ -> llama-server-config.ini
 #
-# Inheritance: defaults -> family -> directory -> first matching override.
-# [defaults] is merged into every section at generation time; the
-# generated ini has NO [*] section — each section is fully self-
-# contained.
-
-[defaults]
-# Server-behavior params carried over from the old config.ini [*]
-# section. Deliberately NO sampling params here: temperature/top-p/
-# top-k/min-p etc. are set per family from the guides only.
-flash-attn = "on"
-jinja = "true"
-load-mode = "none"   # replaces the old mmap = false (llama.cpp deprecates
-                      # --mmap/--mlock/--direct-io in favor of --load-mode:
-                      # auto | none | mmap | mlock | mmap+mlock | dio)
-parallel = "1"
-ctx-size = "32768"
-
-# ── Families (values from unsloth.ai docs, fetched 2025-09-03; only
-#    params the guides explicitly recommend are set) ──────────────────
-
-# unsloth.ai/docs/models/qwen3.5 — instruct (non-thinking) general tasks;
-# reasoning is disabled by default on the 9B.
-[families.qwen35]
-temperature = "0.7"
-top-p = "0.8"
-top-k = "20"
-min-p = "0.0"
-presence-penalty = "1.5"
-repeat-penalty = "1.0"
-
-# unsloth.ai/docs/models/qwen3.6 — thinking mode, PRECISE CODING column
-# (user decision 2025-09-03: these models are used for coding, so keep
-# temperature 0.6 rather than the general-tasks 1.0).
-[families.qwen36]
-temperature = "0.6"
-top-p = "0.95"
-top-k = "20"
-min-p = "0.0"
-presence-penalty = "0.0"
-repeat-penalty = "1.0"
-
-# unsloth.ai/docs/models/qwen3.8 + qwen3.8-next — thinking mode
-# (matches the current live server invocation for Qwen3.8-27B).
-[families.qwen38]
-temperature = "1.0"
-top-p = "0.95"
-top-k = "20"
-min-p = "0.0"
-presence-penalty = "0.0"
-repeat-penalty = "1.0"
-reasoning = "on"
-reasoning-preserve = "true"
-
-# unsloth.ai/docs/models/gemma-4 — Google's default Gemma 4 parameters.
-# reasoning = on is carried over from the old config.ini, not from the
-# guide (Gemma 4 thinking is actually toggled via a <|think|> token in
-# the system prompt).
-[families.gemma]
-temperature = "1.0"
-top-p = "0.95"
-top-k = "64"
-reasoning = "on"
-
-# unsloth.ai/docs/models/muse-glimmer — Meta's default Muse Glimmer
-# parameters.
-[families.muse]
-temperature = "1.0"
-top-p = "0.95"
-top-k = "64"
-
-# unsloth.ai/docs/models/deepseek-v4 — exactly the guide's recommended
-# settings: temperature 1.0, top-p 0.95 for V4-Flash-0731 agentic use
-# (the server runs with --tools all); top-p 1.0 for non-agentic tasks.
-[families.deepseek]
-temperature = "1.0"
-top-p = "0.95"
+# Each [models."<dir>"] section names a directory under models/ (or at
+# the repo top level during the migration window). No file names are
+# listed here: generate-config.py traverses the directory itself and
+# serves every *.gguf it finds (shard groups grouped, mmproj/imatrix/
+# dflash files skipped). Use `exclude` globs to hide files, and
+# `overrides` (glob-matched on the first shard's path) for per-quant
+# settings.
+#
+# Machine-specific model selection and overrides live in
+# machines/<name>.toml.
 
 # ── Qwen ─────────────────────────────────────────────────────────────
 
@@ -85,13 +20,6 @@ top-p = "0.95"
 repo = "unsloth/Qwen3.5-9B-GGUF"
 family = "qwen35"
 ctx-size = "262144"
-files = [
-	"Qwen3.5-9B-BF16.gguf",
-	"Qwen3.5-9B-UD-Q8_K_XL.gguf",
-	"mmproj-BF16.gguf",
-	".gitattributes",
-	"README.md",
-]
 
 [models."Qwen3.6-27B-GGUF"]
 repo = "unsloth/Qwen3.6-27B-GGUF"
@@ -99,14 +27,6 @@ family = "qwen36"
 ctx-size = "262144"
 cache-type-k = "q8_0"
 cache-type-v = "q8_0"
-files = [
-	"Qwen3.6-27B-Q6_K.gguf",
-	"Qwen3.6-27B-Q8_0.gguf",
-	"Qwen3.6-27B-UD-Q5_K_XL.gguf",
-	"Qwen3.6-27B-UD-Q8_K_XL.gguf",
-	"mmproj-BF16.gguf",
-	"README.md",
-]
 
 [models."Qwen3.6-27B-MTP-GGUF"]
 repo = "unsloth/Qwen3.6-27B-MTP-GGUF"
@@ -114,16 +34,6 @@ family = "qwen36"
 ctx-size = "128000"
 spec-type = "draft-mtp"
 spec-draft-n-max = "2"
-files = [
-	"Qwen3.6-27B-Q6_K.gguf",
-	"Qwen3.6-27B-Q8_0.gguf",
-	"Qwen3.6-27B-UD-Q6_K_XL.gguf",
-	"Qwen3.6-27B-UD-Q8_K_XL.gguf",
-	"BF16/Qwen3.6-27B-BF16-00001-of-00002.gguf",
-	"BF16/Qwen3.6-27B-BF16-00002-of-00002.gguf",
-	"mmproj-BF16.gguf",
-	"README.md",
-]
 
 	[[models."Qwen3.6-27B-MTP-GGUF".overrides]]
 	match = "BF16/*"
@@ -133,39 +43,6 @@ files = [
 repo = "unsloth/Qwen3.6-35B-A3B-GGUF"
 family = "qwen36"
 presence-penalty = "1.5"
-files = [
-	"Qwen3.6-35B-A3B-MXFP4_MOE.gguf",
-	"Qwen3.6-35B-A3B-Q8_0.gguf",
-	"Qwen3.6-35B-A3B-UD-IQ1_M.gguf",
-	"Qwen3.6-35B-A3B-UD-IQ2_M.gguf",
-	"Qwen3.6-35B-A3B-UD-IQ2_XXS.gguf",
-	"Qwen3.6-35B-A3B-UD-IQ3_S.gguf",
-	"Qwen3.6-35B-A3B-UD-IQ3_XXS.gguf",
-	"Qwen3.6-35B-A3B-UD-IQ4_NL.gguf",
-	"Qwen3.6-35B-A3B-UD-IQ4_NL_XL.gguf",
-	"Qwen3.6-35B-A3B-UD-IQ4_XS.gguf",
-	"Qwen3.6-35B-A3B-UD-Q2_K_XL.gguf",
-	"Qwen3.6-35B-A3B-UD-Q3_K_M.gguf",
-	"Qwen3.6-35B-A3B-UD-Q3_K_S.gguf",
-	"Qwen3.6-35B-A3B-UD-Q3_K_XL.gguf",
-	"Qwen3.6-35B-A3B-UD-Q4_K_M.gguf",
-	"Qwen3.6-35B-A3B-UD-Q4_K_S.gguf",
-	"Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf",
-	"Qwen3.6-35B-A3B-UD-Q5_K_M.gguf",
-	"Qwen3.6-35B-A3B-UD-Q5_K_S.gguf",
-	"Qwen3.6-35B-A3B-UD-Q5_K_XL.gguf",
-	"Qwen3.6-35B-A3B-UD-Q6_K.gguf",
-	"Qwen3.6-35B-A3B-UD-Q6_K_XL.gguf",
-	"Qwen3.6-35B-A3B-UD-Q8_K_XL.gguf",
-	"BF16/Qwen3.6-35B-A3B-BF16-00001-of-00002.gguf",
-	"BF16/Qwen3.6-35B-A3B-BF16-00002-of-00002.gguf",
-	"imatrix_unsloth.gguf_file",
-	"mmproj-BF16.gguf",
-	"mmproj-F16.gguf",
-	"mmproj-F32.gguf",
-	".gitattributes",
-	"README.md",
-]
 
 	[[models."Qwen3.6-35B-A3B-GGUF".overrides]]
 	match = "*IQ1*"
@@ -183,17 +60,6 @@ family = "qwen36"
 ctx-size = "128000"
 spec-type = "draft-mtp"
 spec-draft-n-max = "2"
-files = [
-	"Qwen3.6-35B-A3B-UD-Q6_K_XL.gguf",
-	"Qwen3.6-35B-A3B-UD-Q8_K_XL.gguf",
-	"BF16/Qwen3.6-35B-A3B-BF16-00001-of-00002.gguf",
-	"BF16/Qwen3.6-35B-A3B-BF16-00002-of-00002.gguf",
-	"imatrix_unsloth.gguf_file",
-	"mmproj-BF16.gguf",
-	"mmproj-F16.gguf",
-	"mmproj-F32.gguf",
-	"README.md",
-]
 
 	[[models."Qwen3.6-35B-A3B-MTP-GGUF".overrides]]
 	match = "BF16/*"
@@ -208,22 +74,10 @@ spec-draft-n-max = "4"
 reasoning-format = "deepseek"
 chat-template-file = "/llama-cpp/models/froggeric__Qwen-Fixed-Chat-Templates/chat_template.jinja"
 chat-template-kwargs = '{"reasoning_effort":"medium"}'
-files = [
+
 	# NOTE: Qwen3.8-27B-Q6_K.gguf was removed from the HF repo after the
 	# 2025-09-03 plan; a copy remains on disk and is still served from the
 	# ini (generate-config.py scans disk), but it is not re-downloadable.
-	"Qwen3.8-27B-Q8_0.gguf",
-	"Qwen3.8-27B-UD-Q4_K_XL.gguf",
-	"Qwen3.8-27B-UD-Q5_K_XL.gguf",
-	"Qwen3.8-27B-UD-Q6_K_XL.gguf",
-	"Qwen3.8-27B-UD-Q8_K_XL.gguf",
-	"BF16/Qwen3.8-27B-BF16-00001-of-00002.gguf",
-	"BF16/Qwen3.8-27B-BF16-00002-of-00002.gguf",
-	"mmproj-BF16.gguf",
-	"mmproj-F16.gguf",
-	"config.json",
-	"README.md",
-]
 
 	[[models."Qwen3.8-27B-GGUF".overrides]]
 	match = "BF16/*"
@@ -232,99 +86,24 @@ files = [
 [models."Qwen3.8-Flash-Next-GGUF"]
 repo = "unsloth/Qwen3.8-Flash-Next-GGUF"
 family = "qwen38"
-files = [
-	"Q8_0/Qwen3.8-Flash-Next-Q8_0-00001-of-00006.gguf",
-	"Q8_0/Qwen3.8-Flash-Next-Q8_0-00002-of-00006.gguf",
-	"Q8_0/Qwen3.8-Flash-Next-Q8_0-00003-of-00006.gguf",
-	"Q8_0/Qwen3.8-Flash-Next-Q8_0-00004-of-00006.gguf",
-	"Q8_0/Qwen3.8-Flash-Next-Q8_0-00005-of-00006.gguf",
-	"Q8_0/Qwen3.8-Flash-Next-Q8_0-00006-of-00006.gguf",
-	"UD-IQ1_M/Qwen3.8-Flash-Next-UD-IQ1_M-00001-of-00003.gguf",
-	"UD-IQ1_M/Qwen3.8-Flash-Next-UD-IQ1_M-00002-of-00003.gguf",
-	"UD-IQ1_M/Qwen3.8-Flash-Next-UD-IQ1_M-00003-of-00003.gguf",
-	"UD-IQ1_S/Qwen3.8-Flash-Next-UD-IQ1_S-00001-of-00003.gguf",
-	"UD-IQ1_S/Qwen3.8-Flash-Next-UD-IQ1_S-00002-of-00003.gguf",
-	"UD-IQ1_S/Qwen3.8-Flash-Next-UD-IQ1_S-00003-of-00003.gguf",
-	"UD-IQ3_XXS/Qwen3.8-Flash-Next-UD-IQ3_XXS-00001-of-00003.gguf",
-	"UD-IQ3_XXS/Qwen3.8-Flash-Next-UD-IQ3_XXS-00002-of-00003.gguf",
-	"UD-IQ3_XXS/Qwen3.8-Flash-Next-UD-IQ3_XXS-00003-of-00003.gguf",
-	"UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
-	"UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00002-of-00003.gguf",
-	"UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00003-of-00003.gguf",
-	"UD-Q2_K_XL/Qwen3.8-Flash-Next-UD-Q2_K_XL-00001-of-00003.gguf",
-	"UD-Q2_K_XL/Qwen3.8-Flash-Next-UD-Q2_K_XL-00002-of-00003.gguf",
-	"UD-Q2_K_XL/Qwen3.8-Flash-Next-UD-Q2_K_XL-00003-of-00003.gguf",
-	"UD-Q3_K_XL/Qwen3.8-Flash-Next-UD-Q3_K_XL-00001-of-00003.gguf",
-	"UD-Q3_K_XL/Qwen3.8-Flash-Next-UD-Q3_K_XL-00002-of-00003.gguf",
-	"UD-Q3_K_XL/Qwen3.8-Flash-Next-UD-Q3_K_XL-00003-of-00003.gguf",
-	"UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf",
-	"UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00002-of-00004.gguf",
-	"UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00003-of-00004.gguf",
-	"UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00004-of-00004.gguf",
-	"UD-Q5_K_XL/Qwen3.8-Flash-Next-UD-Q5_K_XL-00001-of-00006.gguf",
-	"UD-Q5_K_XL/Qwen3.8-Flash-Next-UD-Q5_K_XL-00002-of-00006.gguf",
-	"UD-Q5_K_XL/Qwen3.8-Flash-Next-UD-Q5_K_XL-00003-of-00006.gguf",
-	"UD-Q5_K_XL/Qwen3.8-Flash-Next-UD-Q5_K_XL-00004-of-00006.gguf",
-	"UD-Q5_K_XL/Qwen3.8-Flash-Next-UD-Q5_K_XL-00005-of-00006.gguf",
-	"UD-Q5_K_XL/Qwen3.8-Flash-Next-UD-Q5_K_XL-00006-of-00006.gguf",
-	"UD-Q6_K_XL/Qwen3.8-Flash-Next-UD-Q6_K_XL-00001-of-00006.gguf",
-	"UD-Q6_K_XL/Qwen3.8-Flash-Next-UD-Q6_K_XL-00002-of-00006.gguf",
-	"UD-Q6_K_XL/Qwen3.8-Flash-Next-UD-Q6_K_XL-00003-of-00006.gguf",
-	"UD-Q6_K_XL/Qwen3.8-Flash-Next-UD-Q6_K_XL-00004-of-00006.gguf",
-	"UD-Q6_K_XL/Qwen3.8-Flash-Next-UD-Q6_K_XL-00005-of-00006.gguf",
-	"UD-Q6_K_XL/Qwen3.8-Flash-Next-UD-Q6_K_XL-00006-of-00006.gguf",
-	"imatrix_unsloth.gguf_file",
-	"mmproj-BF16.gguf",
-	"mmproj-F16.gguf",
-	"README.md",
-]
 
 [models."froggeric__Qwen-Fixed-Chat-Templates"]
 repo = "froggeric/Qwen-Fixed-Chat-Templates"
 serve = false
-files = [
-	"README.md",
-	"chat_template.jinja",
-	"chat_template_oneline.txt",
-]
 
 # ── Gemma ────────────────────────────────────────────────────────────
 
 [models."gemma-4-31B-it-GGUF"]
 repo = "unsloth/gemma-4-31B-it-GGUF"
 family = "gemma"
-files = [
-	"gemma-4-31B-it-IQ4_XS.gguf",
-	"gemma-4-31B-it-Q6_K.gguf",
-	"gemma-4-31B-it-UD-Q2_K_XL.gguf",
-	"gemma-4-31B-it-UD-Q3_K_XL.gguf",
-	"gemma-4-31B-it-UD-Q4_K_XL.gguf",
-	"gemma-4-31B-it-UD-Q5_K_XL.gguf",
-	"gemma-4-31B-it-UD-Q8_K_XL.gguf",
-	"mmproj-BF16.gguf",
-	"README.md",
-]
 
 [models."gemma-4-26B-A4B-it-GGUF"]
 repo = "unsloth/gemma-4-26B-A4B-it-GGUF"
 family = "gemma"
-files = [
-	"gemma-4-26B-A4B-it-UD-Q4_K_XL.gguf",
-	"gemma-4-26B-A4B-it-UD-Q5_K_XL.gguf",
-	"gemma-4-26B-A4B-it-UD-Q6_K_XL.gguf",
-	"gemma-4-26B-A4B-it-UD-Q8_K_XL.gguf",
-	"mmproj-BF16.gguf",
-	"README.md",
-]
 
 [models."gemma-4-12b-it-GGUF"]
 repo = "unsloth/gemma-4-12b-it-GGUF"
 family = "gemma"
-files = [
-	"gemma-4-12b-it-BF16.gguf",
-	"gemma-4-12b-it-UD-Q8_K_XL.gguf",
-	"mmproj-BF16.gguf",
-]
 
 	[[models."gemma-4-12b-it-GGUF".overrides]]
 	match = "gemma-4-12b-it-BF16.gguf"
@@ -333,33 +112,14 @@ files = [
 [models."gemma-4-E4B-it-GGUF"]
 repo = "unsloth/gemma-4-E4B-it-GGUF"
 family = "gemma"
-files = [
-	"gemma-4-E4B-it-BF16.gguf",
-	"gemma-4-E4B-it-UD-Q2_K_XL.gguf",
-	"gemma-4-E4B-it-UD-Q4_K_XL.gguf",
-	"gemma-4-E4B-it-UD-Q8_K_XL.gguf",
-	"mmproj-BF16.gguf",
-	"README.md",
-]
 
 [models."gemma-4-E2B-it-GGUF"]
 repo = "unsloth/gemma-4-E2B-it-GGUF"
 family = "gemma"
-files = [
-	"gemma-4-E2B-it-BF16.gguf",
-	"mmproj-BF16.gguf",
-	"README.md",
-]
 
 [models."diffusiongemma-26B-A4B-it-GGUF"]
 repo = "unsloth/diffusiongemma-26B-A4B-it-GGUF"
 family = "gemma"
-files = [
-	"diffusiongemma-26B-A4B-it-BF16.gguf",
-	"diffusiongemma-26B-A4B-it-Q6_K.gguf",
-	"diffusiongemma-26B-A4B-it-Q8_0.gguf",
-	"README.md",
-]
 
 # ── DeepSeek / other ─────────────────────────────────────────────────
 
@@ -367,46 +127,7 @@ files = [
 repo = "unsloth/DeepSeek-V4-Flash-0731-GGUF"
 family = "deepseek"
 exclude = ["dspark/*"]
-files = [
-	"UD-IQ2_M/DeepSeek-V4-Flash-0731-UD-IQ2_M-00001-of-00003.gguf",
-	"UD-IQ2_M/DeepSeek-V4-Flash-0731-UD-IQ2_M-00002-of-00003.gguf",
-	"UD-IQ2_M/DeepSeek-V4-Flash-0731-UD-IQ2_M-00003-of-00003.gguf",
-	"UD-IQ3_XXS/DeepSeek-V4-Flash-0731-UD-IQ3_XXS-00001-of-00004.gguf",
-	"UD-IQ3_XXS/DeepSeek-V4-Flash-0731-UD-IQ3_XXS-00002-of-00004.gguf",
-	"UD-IQ3_XXS/DeepSeek-V4-Flash-0731-UD-IQ3_XXS-00003-of-00004.gguf",
-	"UD-IQ3_XXS/DeepSeek-V4-Flash-0731-UD-IQ3_XXS-00004-of-00004.gguf",
-	"UD-Q2_K_XL/DeepSeek-V4-Flash-0731-UD-Q2_K_XL-00001-of-00003.gguf",
-	"UD-Q2_K_XL/DeepSeek-V4-Flash-0731-UD-Q2_K_XL-00002-of-00003.gguf",
-	"UD-Q2_K_XL/DeepSeek-V4-Flash-0731-UD-Q2_K_XL-00003-of-00003.gguf",
-	"dspark/dspark-DeepSeek-V4-Flash-0731-BF16.gguf",
-	"dspark/README.md",
-	"README.md",
-]
 
 [models."Muse-Glimmer-30B-GGUF"]
 repo = "unsloth/Muse-Glimmer-30B-GGUF"
 family = "muse"
-files = [
-	"Muse-Glimmer-30B-Q8_0.gguf",
-	"Muse-Glimmer-30B-UD-IQ2_M.gguf",
-	"Muse-Glimmer-30B-UD-IQ2_XS.gguf",
-	"Muse-Glimmer-30B-UD-IQ2_XXS.gguf",
-	"Muse-Glimmer-30B-UD-IQ3_M.gguf",
-	"Muse-Glimmer-30B-UD-IQ3_XXS.gguf",
-	"Muse-Glimmer-30B-UD-Q2_K_XL.gguf",
-	"Muse-Glimmer-30B-UD-Q3_K_XL.gguf",
-	"Muse-Glimmer-30B-UD-Q4_K_XL.gguf",
-	"Muse-Glimmer-30B-UD-Q5_K_L.gguf",
-	"Muse-Glimmer-30B-UD-Q5_K_M.gguf",
-	"Muse-Glimmer-30B-UD-Q5_K_XL.gguf",
-	"Muse-Glimmer-30B-UD-Q6_K_XL.gguf",
-	"Muse-Glimmer-30B-UD-Q8_K_XL.gguf",
-	"BF16/Muse-Glimmer-30B-BF16-00001-of-00002.gguf",
-	"BF16/Muse-Glimmer-30B-BF16-00002-of-00002.gguf",
-	"dflash-kquant.gguf",
-	"mmproj-Muse-Glimmer-30B-BF16.gguf",
-	"mmproj-Muse-Glimmer-30B-Q8_0.gguf",
-	"mmproj-kquant.gguf",
-	".gitattributes",
-	"README.md",
-]

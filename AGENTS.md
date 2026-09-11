@@ -2,8 +2,11 @@
 
 ## Repository layout
 
-- `models.toml` — single source of truth for model downloads and server config
-- `generate-config.py` — reads `models.toml` + scans `models/` -> `llama-server-config.ini`
+- `defaults.toml` — shared `[defaults]` + `[families.*]` definitions
+- `models.toml` — shared model catalog (dir names only; no file names)
+- `machines/<name>.toml` — per-machine model selection + overrides
+- `generate-config.py` — reads the toml files + scans `models/` -> `llama-server-config.ini`
+  (`generate-config.py [machine] [--model KEY] [--family FAM]`)
 - `generate_download_script.py` — interactive picker -> `scripts/<model>.sh`
 - `scripts/` — generated per-model download scripts (run on the host, not in the container)
 - `models/` — **contains many very large GGUF model files (multi-GB each)**

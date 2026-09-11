@@ -1,10 +1,13 @@
 # llama-models
 
-Model download scripts and llama.cpp server config, driven by a single
-source of truth:
+Model download scripts and llama.cpp server config, driven by toml
+config files:
 
-- `models.toml` — model definitions
-- `generate-config.py` — `models.toml` + `models/` scan → `llama-server-config.ini`
+- `defaults.toml` — shared `[defaults]` + `[families.*]` definitions
+- `models.toml` — shared catalog of known models (dir names only, no
+  file names — the generator scans the dirs)
+- `machines/<name>.toml` — per-machine model selection + overrides
+- `generate-config.py` — toml files + `models/` scan → `llama-server-config.ini`
 - `generate_download_script.py` — interactive file picker → `scripts/<model>.sh`
 
 See `AGENTS.md` for layout and warnings (do not search `models/`).
@@ -17,15 +20,27 @@ environment once, then run the scripts through `uv run`:
 ```sh
 uv sync                            # create .venv from uv.lock
 
-uv run generate-config.py          # regenerate llama-server-config.ini
-uv run generate-config.py --help   # options: --toml, --root, --out
+uv run generate-config.py                    # all models, no machine overrides
+uv run generate-config.py nevua-ketana       # all models + machine overrides
+uv run generate-config.py nevua-ketana \
+    --model gemma-4-31B-it-GGUF              # only that model dir
+uv run generate-config.py nevua-ketana \
+    --family gemma                           # only that family
+uv run generate-config.py --help             # options: --model, --family,
+                                             # --defaults, --catalog,
+                                             # --machines-dir, --root, --out
 
 uv run generate_download_script.py # interactive; writes scripts/<model>.sh
 ```
 
+`--model` wins over `--family`. A machine file may set a top-level
+`include = ["<dir key>", ...]` to restrict which models it serves; its
+`[defaults]` and `[models."<dir key>"]` sections override the shared
+defaults and catalog (see `machines/nevua-ketana.toml` for a template).
+
 The generated `scripts/*.sh` are meant to be run **on the host** (they
 wrap podman + `uv run --with huggingface_hub`), not inside this project's
-env.
+env. The file lists live in the generated scripts, not in the toml files.
 
 ## TODO
 
@@ -33,7 +48,8 @@ env.
 - [ ] make the hf script output json
 - [ ] make sure the perms are correct for the hf volume mount (add `:z` to the end?)
 - [ ] sync the changes to the directory structure and podman quadlet back with ignition repo
-- [ ] add a per-machine generate command (e.g. one for nevua-ketana, one for hava-amina)
+- [x] add a per-machine generate command (e.g. one for nevua-ketana, one for hava-amina)
+- [ ] add a machine toml for hava-amina
 - [ ] actually read the code and make sure I understand how to run commands
 - [ ] add model size in GB to the name in the llama-config
 - [x] create an actual uv project

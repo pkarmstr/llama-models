@@ -1,13 +1,26 @@
 #!/usr/bin/env python3
-"""Generate llama-server-config.ini from models.toml + a scan of the model dirs.
+"""Generate llama-server-config.ini from the toml config + a model dir scan.
 
 Usage:
-    python3 generate-config.py [--toml PATH] [--root /llama-cpp/models] [--out PATH]
+    python3 generate-config.py [machine] [--model KEY] [--family FAM]
+                               [--root /llama-cpp/models] [--out PATH]
 
-Reads models.toml (single source of truth), scans the model directories
-for *.gguf files, groups shards, resolves per-file settings
-(defaults -> family -> directory -> first matching override) and writes
-the ini atomically. Stdlib only.
+Config sources (merged in order):
+    defaults.toml        [defaults] + [families.*]   (shared)
+    models.toml          [models."<dir>"] catalog    (shared, no file names)
+    machines/<name>.toml machine [defaults], optional `include` selection,
+                         and per-model [models."<dir>"] overrides
+
+Reads the toml files, scans the model directories for *.gguf files,
+groups shards, resolves per-file settings (defaults -> machine defaults
+-> family -> catalog model -> machine model -> first matching override)
+and writes the ini atomically. Stdlib only.
+
+Filters:
+    --model KEY   serve only that model dir key (wins over --family)
+    --family FAM  serve only models whose family is FAM
+    (no filter    serve every model selected by the machine's `include`
+                  list, or every model in models.toml if absent)
 
 During the migration window the model dirs may still live at the top
 level instead of under models/; both layouts map to the same container
@@ -32,7 +45,7 @@ QUANT_RE = re.compile(
 )
 # Basename prefixes that never become server sections
 SKIP_PREFIXES = ("mmproj", "mtp-", "imatrix", "dflash")
-# models.toml keys that are metadata, not ini settings
+# toml keys that are metadata, not ini settings
 META_KEYS = {"repo", "family", "serve", "files", "exclude", "overrides"}
 
 
@@ -125,12 +138,15 @@ def group_shards(dirpath: Path, model: dict) -> list[dict]:
     return out
 
 
-def resolve_settings(data: dict, model: dict, group_relpath: str) -> dict:
-    """Merge defaults -> family -> dir keys -> first matching override."""
-    settings: dict[str, str] = dict(data.get("defaults", {}))
+def resolve_settings(base: dict, machine: dict, key: str,
+                     model: dict, group_relpath: str) -> dict:
+    """Merge defaults -> machine defaults -> family -> catalog model ->
+    machine model -> first matching override (catalog, then machine)."""
+    settings: dict[str, str] = dict(base.get("defaults", {}))
+    settings.update(machine.get("defaults", {}))
     family = model.get("family")
     if family:
-        families = data.get("families", {})
+        families = base.get("families", {})
         if family not in families:
             warn(f"model uses unknown family {family!r}")
         else:
@@ -138,7 +154,11 @@ def resolve_settings(data: dict, model: dict, group_relpath: str) -> dict:
     for k, v in model.items():
         if k not in META_KEYS:
             settings[k] = v
-    for ov in model.get("overrides", []):
+    mmodel = machine.get("models", {}).get(key, {})
+    for k, v in mmodel.items():
+        if k not in META_KEYS:
+            settings[k] = v
+    for ov in list(model.get("overrides", [])) + list(mmodel.get("overrides", [])):
         if fnmatch.fnmatch(group_relpath, ov.get("match", "\x00")):
             for k, v in ov.items():
                 if k != "match":
@@ -147,43 +167,63 @@ def resolve_settings(data: dict, model: dict, group_relpath: str) -> dict:
     return settings
 
 
-def warn_orphan_dirs(data: dict) -> None:
+def select_models(catalog: dict, machine: dict,
+                  model_key: str | None, family: str | None) -> list[str]:
+    """Return the ordered list of model dir keys to generate."""
+    models = catalog["models"]
+    keys = [k for k in models if models[k].get("serve") is not False]
+
+    include = machine.get("include")
+    if include:
+        unknown = [k for k in include if k not in models]
+        for k in unknown:
+            warn(f"machine include lists unknown model: {k!r}")
+        wanted = set(include)
+        keys = [k for k in keys if k in wanted]
+
+    if model_key:
+        if model_key not in models:
+            sys.exit(f"error: unknown model dir key: {model_key!r} "
+                     f"(known: {', '.join(models)})")
+        return [model_key]  # --model wins over --family and include
+    if family:
+        keys = [k for k in keys if models[k].get("family") == family]
+    return keys
+
+
+def warn_orphan_dirs(catalog: dict) -> None:
     """Warn about dirs on disk that are not in models.toml."""
-    ignored = set(data.get("ignored-dirs", []))
-    models = data["models"]
-    seen = set()
+    models = catalog["models"]
 
     models_dir = ROOT / "models"
     if models_dir.is_dir():
         for d in sorted(models_dir.iterdir()):
-            if d.is_dir():
-                seen.add(d.name)
-                if d.name not in models and d.name not in ignored:
-                    warn(f"dir on disk not in models.toml: models/{d.name}")
+            if d.is_dir() and d.name not in models:
+                warn(f"dir on disk not in models.toml: models/{d.name}")
 
     for d in sorted(ROOT.iterdir()):
-        if not d.is_dir() or d.name in (".git", "models", "scripts",
-                                       "__pycache__"):
+        if not d.is_dir() or d.name in (".git", "models", "machines",
+                                       "scripts", "__pycache__"):
             continue
-        if d.name in ignored:
+        if d.name in models:
             continue
         if any(iter_gguf(d)):
-            seen.add(d.name)
-            if d.name not in models:
-                warn(f"dir on disk not in models.toml: {d.name}")
+            warn(f"dir on disk not in models.toml: {d.name}")
 
 
-def generate(data: dict, root: str) -> str:
+def generate(base: dict, catalog: dict, machine: dict, keys: list[str],
+             root: str, machine_name: str | None) -> str:
     lines = [
-        "; Generated by generate-config.py from models.toml — do not edit by hand.",
+        "; Generated by generate-config.py from defaults.toml + models.toml"
+        + (f" + machines/{machine_name}" if machine_name else "")
+        + " — do not edit by hand.",
         "",
         "version = 1",
     ]
     used_names: dict[str, int] = {}
 
-    for key, model in data["models"].items():
-        if model.get("serve") is False:
-            continue
+    for key in keys:
+        model = catalog["models"][key]
         dirpath = find_model_dir(key)
         if dirpath is None:
             warn(f"model dir in models.toml not found on disk: {key}")
@@ -199,7 +239,7 @@ def generate(data: dict, root: str) -> str:
         short = short_name(key)
 
         for g in groups:
-            settings = resolve_settings(data, model, g["relpath"])
+            settings = resolve_settings(base, machine, key, model, g["relpath"])
             name = f"{short}-{quant_of(Path(g['relpath']).name)}"
             n = used_names.get(name, 0) + 1
             used_names[name] = n
@@ -219,10 +259,28 @@ def generate(data: dict, root: str) -> str:
     return "\n".join(lines) + "\n"
 
 
+def load_toml(path: Path, what: str) -> dict:
+    if not path.is_file():
+        sys.exit(f"error: {what} not found: {path}")
+    with open(path, "rb") as f:
+        return tomllib.load(f)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--toml", default=str(ROOT / "models.toml"),
-                    help="path to models.toml (default: %(default)s)")
+    ap.add_argument("machine", nargs="?",
+                    help="machine name; loads machines/<name>.toml "
+                         "(default: no machine overrides)")
+    ap.add_argument("--model", metavar="KEY",
+                    help="serve only this model dir key (wins over --family)")
+    ap.add_argument("--family", metavar="FAM",
+                    help="serve only models of this family")
+    ap.add_argument("--defaults", default=str(ROOT / "defaults.toml"),
+                    help="shared defaults/families file (default: %(default)s)")
+    ap.add_argument("--catalog", default=str(ROOT / "models.toml"),
+                    help="shared model catalog file (default: %(default)s)")
+    ap.add_argument("--machines-dir", default=str(ROOT / "machines"),
+                    help="dir holding machine toml files (default: %(default)s)")
     ap.add_argument("--root", default="/llama-cpp/models",
                     help="container-style path prefix for all ini paths "
                          "(default: %(default)s)")
@@ -230,17 +288,33 @@ def main() -> None:
                     help="output path (default: %(default)s)")
     args = ap.parse_args()
 
-    with open(args.toml, "rb") as f:
-        data = tomllib.load(f)
+    base = load_toml(Path(args.defaults), "defaults file")
+    catalog = load_toml(Path(args.catalog), "catalog file")
+    machine: dict = {}
+    if args.machine:
+        mpath = Path(args.machines_dir) / f"{args.machine}.toml"
+        if not mpath.is_file():
+            available = sorted(p.stem for p in
+                               Path(args.machines_dir).glob("*.toml")) \
+                if Path(args.machines_dir).is_dir() else []
+            sys.exit(f"error: no machine file: {mpath}"
+                     + (f"\navailable machines: {', '.join(available)}"
+                        if available else ""))
+        machine = load_toml(mpath, "machine file")
 
-    warn_orphan_dirs(data)
-    text = generate(data, args.root)
+    keys = select_models(catalog, machine, args.model, args.family)
+    if not keys:
+        sys.exit("error: no models selected — nothing to generate")
+
+    warn_orphan_dirs(catalog)
+    text = generate(base, catalog, machine, keys, args.root, args.machine)
 
     out = Path(args.out)
     tmp = out.with_name(out.name + ".tmp")
     tmp.write_text(text)
     os.replace(tmp, out)
-    print(f"wrote {out}")
+    print(f"wrote {out} ({len(keys)} model dir"
+          f"{'s' if len(keys) != 1 else ''})")
 
 
 if __name__ == "__main__":
