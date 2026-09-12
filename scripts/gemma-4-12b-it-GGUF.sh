@@ -9,6 +9,6 @@ set -a; . ./.env 2>/dev/null || true; set +a
 podman run --rm -e HF_TOKEN -e UV_QUIET=1 \
 	-v "$PWD/models/gemma-4-12b-it-GGUF:/data" \
 	ghcr.io/astral-sh/uv:python3.12-bookworm \
-	uvx hf download --local-dir /data --max-workers 1 \
+	uvx hf download --quiet --local-dir /data --max-workers 1 \
 	unsloth/gemma-4-12b-it-GGUF \
 	gemma-4-12b-it-BF16.gguf gemma-4-12b-it-UD-Q8_K_XL.gguf mmproj-BF16.gguf

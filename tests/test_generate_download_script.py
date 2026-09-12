@@ -50,7 +50,7 @@ def test_script_text_with_files():
     assert "podman run --rm -e HF_TOKEN" in text
     assert "-e UV_QUIET=1" in text
     assert "ghcr.io/astral-sh/uv" in text
-    assert "uvx hf download --local-dir /data --max-workers 1" in text
+    assert "uvx hf download --quiet --local-dir /data --max-workers 1" in text
     # Mounts the host model dir into the container
     assert '-v "$PWD/models/my-model:/data"' in text
     assert "org__my-model-GGUF \\" in text

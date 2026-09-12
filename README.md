@@ -78,7 +78,7 @@ env. The file lists live in the generated scripts, not in the toml files.
 ## TODO
 
 - [x] AGENTS.md
-- [ ] make the hf script output json
+- [x] make the hf script output json (`--quiet` was good enough)
 - [ ] make sure the perms are correct for the hf volume mount (add `:z` to the end?)
 - [ ] sync the changes to the directory structure and podman quadlet back with ignition repo
 - [x] add a per-machine generate command (e.g. one for nevua-ketana, one for hava-amina)

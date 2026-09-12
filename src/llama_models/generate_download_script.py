@@ -54,7 +54,7 @@ def script_text(key: str, repo: str, files: list[str]) -> str:
         "podman run --rm -e HF_TOKEN -e UV_QUIET=1 \\",
         f'\t-v "$PWD/models/{key}:/data" \\',
         f"\t{IMAGE} \\",
-        "\tuvx hf download --local-dir /data --max-workers 1 \\",
+        "\tuvx hf download --quiet --local-dir /data --max-workers 1 \\",
     ]
     if files:
         lines.append(f"\t{repo} \\")
