@@ -13,6 +13,7 @@
     (`generate-config [machine] [--model KEY] [--family FAM]`)
   - `generate-download-script` — interactive picker -> `scripts/<model>.sh`
 - `scripts/` — generated per-model download scripts (run on the host, not in the container)
+- `tests/` — pytest unit tests (`uv run pytest`)
 - `models/` — **contains many very large GGUF model files (multi-GB each)**
 
 ## Caution: `models/`

@@ -40,6 +40,19 @@ uv run generate-download-script           # interactive; writes scripts/<model>.
 After `uv sync` you can also invoke the entry points directly from
 `.venv/bin/` (or activate the venv).
 
+## Testing
+
+Unit tests live in `tests/` (plain pytest, stdlib + pytest only — no
+network or real model files needed): `uv sync` installs the dev group
+which includes pytest, then run:
+
+```sh
+uv run pytest            # all tests
+uv run pytest -q         # quiet
+uv run pytest tests/test_generate_config.py   # one file
+uv run pytest -k group_shards                 # by name pattern
+```
+
 `--model` wins over `--family`. A machine file may set a top-level
 `include = ["<dir key>", ...]` to restrict which models it serves; its
 `[defaults]`, `[models."<dir key>"]` and `[[models."<dir key>".overrides]]`
@@ -67,5 +80,5 @@ env. The file lists live in the generated scripts, not in the toml files.
 - [ ] actually read the code and make sure I understand how to run commands
 - [ ] add model size in GB to the name in the llama-config
 - [x] create an actual uv project
-- [ ] add tests
+- [x] add tests
 - [ ] use uvx instead of uv in the podman container? https://huggingface.co/docs/huggingface_hub/en/guides/cli

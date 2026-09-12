@@ -14,7 +14,7 @@ generate-config = "llama_models.generate_config:main"
 generate-download-script = "llama_models.generate_download_script:main"
 
 [dependency-groups]
-dev = ["huggingface-hub"]
+dev = ["huggingface-hub", "pytest"]
 
 [build-system]
 requires = ["hatchling"]
