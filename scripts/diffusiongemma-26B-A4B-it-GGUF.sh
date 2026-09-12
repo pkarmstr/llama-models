@@ -6,9 +6,9 @@
 set -eu
 cd "$(dirname "$0")/.."
 set -a; . ./.env 2>/dev/null || true; set +a
-podman run --rm -e HF_TOKEN \
+podman run --rm -e HF_TOKEN -e UV_QUIET=1 \
 	-v "$PWD/models/diffusiongemma-26B-A4B-it-GGUF:/data" \
 	ghcr.io/astral-sh/uv:python3.12-bookworm \
-	uv run --quiet --with huggingface_hub hf download --local-dir /data --max-workers 1 \
+	uvx hf download --local-dir /data --max-workers 1 \
 	unsloth/diffusiongemma-26B-A4B-it-GGUF \
 	diffusiongemma-26B-A4B-it-BF16.gguf diffusiongemma-26B-A4B-it-Q6_K.gguf diffusiongemma-26B-A4B-it-Q8_0.gguf README.md

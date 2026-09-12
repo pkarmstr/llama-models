@@ -8,15 +8,16 @@ Prompts for a repo name, shows a git-add-i style file picker, writes
 scripts/<key>.sh, and exits.
 
 The generated scripts are run by the USER ON THE HOST (they need podman
-and the public ghcr.io/astral-sh/uv image, which runs `hf` on the fly
-via `uv run --with huggingface_hub`); they are never executed by the
+and the public ghcr.io/astral-sh/uv image, which runs the official `hf`
+CLI package on the fly via `uvx`); they are never executed by the
 generator.
 
-Stdlib only, except huggingface_hub, which is imported lazily
-(pip install huggingface_hub).
+Stdlib only, except `huggingface_hub` (a project dependency, installed
+by `uv sync`), which is imported at module top.
 """
 
 import os
+import re
 import readline  # noqa: F401  (enables arrow-key editing in input())
 import sys
 from pathlib import Path
@@ -29,8 +30,11 @@ SCRIPTS = ROOT / "scripts"
 # No official HF-CLI container image exists (the ghcr.io/huggingface/
 # huggingface-cli name in the original plan was a hallucination).
 # ghcr.io/astral-sh/uv is public and is the default image Hugging Face
-# itself uses for its Jobs; `uv run` installs huggingface_hub on the fly.
+# itself uses for its Jobs; `uvx` installs the official `hf` CLI package
+# (https://pypi.org/project/hf/, published by Hugging Face) on the fly.
 IMAGE = "ghcr.io/astral-sh/uv:python3.12-bookworm"
+# A key must be a plain filename component (no spaces, quotes, '/').
+KEY_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 
 def script_text(key: str, repo: str, files: list[str]) -> str:
@@ -44,11 +48,13 @@ def script_text(key: str, repo: str, files: list[str]) -> str:
         "set -eu",
         'cd "$(dirname "$0")/.."',
         "set -a; . ./.env 2>/dev/null || true; set +a",
-        "podman run --rm -e HF_TOKEN \\",
+        '[ -n "${HF_TOKEN:-}" ] || echo "warning: HF_TOKEN not set '
+        '(copy .env.example to .env?)" >&2',
+        f'mkdir -p "$PWD/models/{key}"',
+        "podman run --rm -e HF_TOKEN -e UV_QUIET=1 \\",
         f'\t-v "$PWD/models/{key}:/data" \\',
         f"\t{IMAGE} \\",
-        "\tuv run --quiet --with huggingface_hub "
-        "hf download --local-dir /data --max-workers 1 \\",
+        "\tuvx hf download --local-dir /data --max-workers 1 \\",
     ]
     if files:
         lines.append(f"\t{repo} \\")
@@ -173,6 +179,11 @@ def main() -> None:
         sys.exit("No repo name given. Exiting.")
     default_key = repo.split("/", 1)[1]
     key = prompt("Local directory key (dir under models/): ", default=default_key)
+    while not KEY_RE.match(key):
+        print("  Invalid key: use letters, digits, '.', '_' or '-', "
+              "starting with a letter or digit.")
+        key = prompt("Local directory key (dir under models/): ",
+                     default=default_key)
     if (SCRIPTS / f"{key}.sh").exists():
         answer = prompt(f"{SCRIPTS / f'{key}.sh'} already exists. Overwrite? (y/N): ", "n")
         if answer.lower() not in ("y", "yes"):
@@ -186,9 +197,8 @@ def main() -> None:
 
     path = write_script(key, repo, files)
     print(f"wrote {path}")
-    print("\nReminder: the model dir models/"
-          f"{key} must exist before running the script "
-          "(mkdir -p models/" + key + ")")
+    print("\nNote: the script creates models/" + key +
+          " on first run (mkdir -p) if it doesn't exist yet.")
 
 
 if __name__ == "__main__":

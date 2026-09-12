@@ -40,11 +40,17 @@ uv run generate-download-script           # interactive; writes scripts/<model>.
 After `uv sync` you can also invoke the entry points directly from
 `.venv/bin/` (or activate the venv).
 
+## Download scripts & HF_TOKEN
+
+The generated `scripts/*.sh` read `HF_TOKEN` from `./.env` (gitignored;
+copy `.env.example` → `.env` and fill in your token) before starting the
+podman container. Public repos work without a token; gated repos do not.
+
 ## Testing
 
-Unit tests live in `tests/` (plain pytest, stdlib + pytest only — no
-network or real model files needed): `uv sync` installs the dev group
-which includes pytest, then run:
+Unit tests live in `tests/` (plain pytest; no network or real model
+files needed at test time — `uv sync` provides pytest (dev group) and
+huggingface-hub (project dependency)): run:
 
 ```sh
 uv run pytest            # all tests
@@ -66,7 +72,7 @@ model pages. A relative `model-draft` path is resolved against the
 model dir; the generator warns if the draft file isn't on disk yet.
 
 The generated `scripts/*.sh` are meant to be run **on the host** (they
-wrap podman + `uv run --with huggingface_hub`), not inside this project's
+wrap podman + `uvx` (the official `hf` CLI package), not inside this project's
 env. The file lists live in the generated scripts, not in the toml files.
 
 ## TODO
@@ -78,7 +84,7 @@ env. The file lists live in the generated scripts, not in the toml files.
 - [x] add a per-machine generate command (e.g. one for nevua-ketana, one for hava-amina)
 - [ ] add a machine toml for hava-amina
 - [ ] actually read the code and make sure I understand how to run commands
-- [ ] add model size in GB to the name in the llama-config
+- [x] add model size in GB to the name in the llama-config
 - [x] create an actual uv project
 - [x] add tests
-- [ ] use uvx instead of uv in the podman container? https://huggingface.co/docs/huggingface_hub/en/guides/cli
+- [x] use uvx instead of uv in the podman container? https://huggingface.co/docs/huggingface_hub/en/guides/cli

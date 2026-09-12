@@ -215,8 +215,8 @@ def test_generate_full_roundtrip(tmp_path, monkeypatch, capsys):
 
     assert "[org__" not in text  # section names use the short name
     assert "[my-model-Q4_K_M-3GB]" in text
-    assert "model = /llama-cpp/models/org__my-model-GGUF/"
-    "my-model-Q4_K_M-00001-of-00002.gguf" in text
+    assert ("model = /llama-cpp/models/org__my-model-GGUF/"
+            "my-model-Q4_K_M-00001-of-00002.gguf") in text
     assert "mmproj = /llama-cpp/models/org__my-model-GGUF/mmproj-BF16.gguf" in text
     assert "ctx-size = 4096" in text
     assert "version = 1" in text
@@ -244,3 +244,224 @@ def test_generate_name_collision_numbered(tmp_path, monkeypatch):
     assert "[m-Q4_K_M-1GB]" in text
     assert "[m-Q4_K_M-1GB-2]" in text
     assert math.ceil(1024 / 1e9) == 1
+
+
+# ── find_model_dir ───────────────────────────────────────────────────
+
+def test_find_model_dir_prefers_models_subdir(tmp_path, monkeypatch):
+    monkeypatch.setattr(gc, "ROOT", tmp_path)
+    (tmp_path / "models" / "k").mkdir(parents=True)
+    (tmp_path / "k").mkdir()
+    assert gc.find_model_dir("k") == tmp_path / "models" / "k"
+
+
+def test_find_model_dir_top_level_fallback(tmp_path, monkeypatch):
+    monkeypatch.setattr(gc, "ROOT", tmp_path)
+    (tmp_path / "k").mkdir()
+    assert gc.find_model_dir("k") == tmp_path / "k"
+
+
+def test_find_model_dir_missing(tmp_path, monkeypatch):
+    monkeypatch.setattr(gc, "ROOT", tmp_path)
+    assert gc.find_model_dir("k") is None
+
+
+# ── group_shards: nested subdirectories ──────────────────────────────
+
+def test_group_shards_nested_quant_subdir(tmp_path):
+    d = tmp_path / "m"
+    (d / "BF16").mkdir(parents=True)
+    (d / "BF16" / "x-00001-of-00002.gguf").touch()
+    (d / "BF16" / "x-00002-of-00002.gguf").touch()
+    (d / "y.gguf").touch()
+    groups = gc.group_shards(d, {})
+    assert groups == [
+        {
+            "relpath": "BF16/x-00001-of-00002.gguf",
+            "shards": ["BF16/x-00001-of-00002.gguf", "BF16/x-00002-of-00002.gguf"],
+            "complete": True,
+        },
+        {"relpath": "y.gguf", "shards": ["y.gguf"], "complete": True},
+    ]
+
+
+# ── generate(): skip/override/draft/mmproj behaviors ─────────────────
+
+def test_generate_skips_incomplete_shard_group(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(gc, "ROOT", tmp_path)
+    key = "m"
+    d = tmp_path / "models" / key
+    d.mkdir(parents=True)
+    (d / "m-00001-of-00003.gguf").write_bytes(b"\0" * 1024)
+    (d / "m-00003-of-00003.gguf").write_bytes(b"\0" * 1024)
+    base = {"defaults": {}, "families": {}, "models": {key: {}}}
+    text = gc.generate(base, {}, [key], "/r", None)
+    err = capsys.readouterr().err
+    assert "incomplete shard group" in err
+    assert not any(l.startswith("[") for l in text.splitlines())
+
+
+def test_generate_model_draft_present_no_warning(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(gc, "ROOT", tmp_path)
+    key = "m"
+    d = tmp_path / "models" / key
+    d.mkdir(parents=True)
+    (d / "m-Q4_K_M.gguf").write_bytes(b"\0" * 1024)
+    (d / "draft.gguf").write_bytes(b"")
+    base = {"defaults": {}, "families": {},
+            "models": {key: {"model-draft": "draft.gguf"}}}
+    text = gc.generate(base, {}, [key], "/r", None)
+    assert "model-draft = /r/m/draft.gguf" in text
+    assert capsys.readouterr().err == ""
+
+
+def test_generate_model_draft_missing_warns_once(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(gc, "ROOT", tmp_path)
+    key = "m"
+    d = tmp_path / "models" / key
+    d.mkdir(parents=True)
+    (d / "a-Q4_K_M.gguf").write_bytes(b"\0" * 1024)
+    (d / "b-Q8_0.gguf").write_bytes(b"\0" * 1024)
+    base = {"defaults": {}, "families": {},
+            "models": {key: {"model-draft": "draft.gguf"}}}
+    gc.generate(base, {}, [key], "/r", None)
+    err = capsys.readouterr().err
+    assert err.count("model-draft file not found on disk") == 1
+
+
+def test_generate_no_mmproj_line(tmp_path, monkeypatch):
+    monkeypatch.setattr(gc, "ROOT", tmp_path)
+    key = "m"
+    d = tmp_path / "models" / key
+    d.mkdir(parents=True)
+    (d / "m-Q4_K_M.gguf").write_bytes(b"\0" * 1024)
+    base = {"defaults": {}, "families": {}, "models": {key: {}}}
+    text = gc.generate(base, {}, [key], "/r", None)
+    assert "mmproj" not in text
+
+
+# ── resolve_settings: override break semantics ───────────────────────
+
+def test_resolve_settings_first_match_wins_across_concatenation():
+    # Pins the documented-but-surprising semantics: the override list is
+    # catalog + machine concatenated, and the FIRST match breaks out.
+    base = {"defaults": {}, "families": {}, "models": {}}
+    machine = {"models": {"m": {"overrides": [
+        {"match": "*Q4*", "threads": "2"},
+        {"match": "*Q8*", "threads": "3"},
+    ]}}}
+    model = {"overrides": [{"match": "*Q4*", "threads": "1"}]}
+
+    s = gc.resolve_settings(base, machine, "m", model, "m-Q4_K_M.gguf")
+    assert s["threads"] == "1"  # catalog match breaks before machine's
+
+    s2 = gc.resolve_settings(base, machine, "m", model, "m-Q8_0.gguf")
+    assert s2["threads"] == "3"  # falls through to machine's Q8 override
+
+
+# ── quant_of: negatives ──────────────────────────────────────────────
+
+def test_quant_of_no_false_match_on_version_numbers():
+    assert gc.quant_of("model-Qwen3-8B.gguf") == "model-Qwen3-8B"
+
+
+def test_quant_of_first_match_wins():
+    assert gc.quant_of("model-Q8_0-BF16.gguf") == "Q8_0"
+
+
+# ── warn_orphan_dirs ─────────────────────────────────────────────────
+
+def test_warn_orphan_dirs_only_unknown_dirs(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(gc, "ROOT", tmp_path)
+    covered = tmp_path / "covered"
+    covered.mkdir()
+    (covered / "x.gguf").touch()
+    rogue = tmp_path / "rogue"
+    rogue.mkdir()
+    (rogue / "y.gguf").touch()
+    scratch = tmp_path / ".scratch"  # dot-dirs are never scanned
+    scratch.mkdir()
+    (scratch / "z.gguf").touch()
+    (tmp_path / "models").mkdir()
+
+    gc.warn_orphan_dirs({"models": {"covered": {}}})
+    err = capsys.readouterr().err
+    assert "rogue" in err
+    assert "covered" not in err
+    assert ".scratch" not in err
+
+
+# ── CLI main() ───────────────────────────────────────────────────────
+
+def _cli_setup(tmp_path, monkeypatch):
+    """Fake repo root: two model dirs, a defaults.toml, one machine file."""
+    monkeypatch.setattr(gc, "ROOT", tmp_path)
+    (tmp_path / "models" / "a").mkdir(parents=True)
+    (tmp_path / "models" / "a" / "a-Q4_K_M.gguf").write_bytes(b"\0" * 1024)
+    (tmp_path / "models" / "b").mkdir(parents=True)
+    (tmp_path / "models" / "b" / "b-Q8_0.gguf").write_bytes(b"\0" * 1024)
+    (tmp_path / "defaults.toml").write_text(
+        "[families.f1]\n[families.f2]\n"
+        "[models.a]\nfamily = \"f1\"\n[models.b]\nfamily = \"f2\"\n")
+    machines = tmp_path / "machines"
+    machines.mkdir()
+    (machines / "alpha.toml").write_text('include = ["a"]\n')
+    return tmp_path
+
+
+def _cli(tmp_path, monkeypatch, *argv):
+    monkeypatch.setattr(gc.sys, "argv", ["generate-config", *argv])
+    gc.main()
+
+
+def _cli_args(tmp_path, extra):
+    return list(extra) + [
+        "--defaults", str(tmp_path / "defaults.toml"),
+        "--machines-dir", str(tmp_path / "machines"),
+    ]
+
+
+def test_cli_missing_defaults_exits(tmp_path, monkeypatch):
+    with pytest.raises(SystemExit) as e:
+        _cli(tmp_path, monkeypatch,
+             *["--defaults", str(tmp_path / "nope.toml"),
+               "--out", str(tmp_path / "o.ini")])
+    assert "defaults file not found" in str(e.value)
+
+
+def test_cli_unknown_machine_lists_available(tmp_path, monkeypatch):
+    root = _cli_setup(tmp_path, monkeypatch)
+    with pytest.raises(SystemExit) as e:
+        _cli(tmp_path, monkeypatch, *_cli_args(root, ["beta",
+              "--out", str(root / "o.ini")]))
+    msg = str(e.value)
+    assert "no machine file" in msg
+    assert "alpha" in msg
+
+
+def test_cli_model_wins_over_include(tmp_path, monkeypatch):
+    root = _cli_setup(tmp_path, monkeypatch)
+    out = root / "o.ini"
+    _cli(tmp_path, monkeypatch, *_cli_args(root,
+          ["--model", "b", "--out", str(out)]))
+    text = out.read_text()
+    assert "[b-Q8_0-1GB]" in text  # ceil(1024 B / 1e9) = 1 GB
+    assert "[a-" not in text
+
+
+def test_cli_out_creates_parent_dirs(tmp_path, monkeypatch):
+    root = _cli_setup(tmp_path, monkeypatch)
+    out = root / "a" / "b" / "c.ini"
+    _cli(tmp_path, monkeypatch, *_cli_args(root,
+          ["--model", "a", "--out", str(out)]))
+    assert out.is_file()
+
+
+def test_cli_family_filters(tmp_path, monkeypatch):
+    root = _cli_setup(tmp_path, monkeypatch)
+    out = root / "o.ini"
+    _cli(tmp_path, monkeypatch, *_cli_args(root,
+          ["--family", "f1", "--out", str(out)]))
+    text = out.read_text()
+    assert "[a-Q4_K_M-1GB]" in text  # ceil(1024 B / 1e9) = 1 GB
+    assert "[b-" not in text

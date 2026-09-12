@@ -7,14 +7,14 @@ authors = [
     { name = "keelan", email = "pkarmstr@gmail.com" }
 ]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = ["huggingface-hub"]
 
 [project.scripts]
 generate-config = "llama_models.generate_config:main"
 generate-download-script = "llama_models.generate_download_script:main"
 
 [dependency-groups]
-dev = ["huggingface-hub", "pytest"]
+dev = ["pytest"]
 
 [build-system]
 requires = ["hatchling"]

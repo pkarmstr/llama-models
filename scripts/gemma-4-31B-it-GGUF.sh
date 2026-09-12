@@ -6,9 +6,9 @@
 set -eu
 cd "$(dirname "$0")/.."
 set -a; . ./.env 2>/dev/null || true; set +a
-podman run --rm -e HF_TOKEN \
+podman run --rm -e HF_TOKEN -e UV_QUIET=1 \
 	-v "$PWD/models/gemma-4-31B-it-GGUF:/data" \
 	ghcr.io/astral-sh/uv:python3.12-bookworm \
-	uv run --quiet --with huggingface_hub hf download --local-dir /data --max-workers 1 \
+	uvx hf download --local-dir /data --max-workers 1 \
 	unsloth/gemma-4-31B-it-GGUF \
 	BF16/gemma-4-31B-it-BF16-00001-of-00002.gguf BF16/gemma-4-31B-it-BF16-00002-of-00002.gguf README.md config.json gemma-4-31B-it-UD-Q4_K_XL.gguf gemma-4-31B-it-UD-Q5_K_XL.gguf gemma-4-31B-it-UD-Q6_K_XL.gguf gemma-4-31B-it-UD-Q8_K_XL.gguf imatrix_unsloth.gguf_file mmproj-BF16.gguf mtp-gemma-4-31B-it.gguf

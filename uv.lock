@@ -163,20 +163,20 @@ wheels = [
 name = "llama-models"
 version = "0.1.0"
 source = { editable = "." }
+dependencies = [
+    { name = "huggingface-hub" },
+]
 
 [package.dev-dependencies]
 dev = [
-    { name = "huggingface-hub" },
     { name = "pytest" },
 ]
 
 [package.metadata]
+requires-dist = [{ name = "huggingface-hub" }]
 
 [package.metadata.requires-dev]
-dev = [
-    { name = "huggingface-hub" },
-    { name = "pytest" },
-]
+dev = [{ name = "pytest" }]
 
 [[package]]
 name = "packaging"

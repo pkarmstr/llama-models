@@ -22,9 +22,8 @@ Filters:
     (no filter    serve every model selected by the machine's `include`
                   list, or every model in defaults.toml if absent)
 
-During the migration window the model dirs may still live at the top
-level instead of under models/; both layouts map to the same container
-paths, so the scanner accepts either (models/ preferred).
+Legacy top-level layout fallback (pre-migration): the scanner also
+accepts model dirs at the repo top level; models/ is preferred.
 """
 
 import argparse
@@ -206,12 +205,16 @@ def warn_orphan_dirs(base: dict) -> None:
                 warn(f"dir on disk not in defaults.toml: models/{d.name}")
 
     for d in sorted(ROOT.iterdir()):
-        if not d.is_dir() or d.name in (".git", "models", "machines",
-                                       "scripts", "__pycache__"):
+        if not d.is_dir() or d.name.startswith("."):
             continue
-        if d.name in models:
+        if d.name in ("machines", "scripts", "__pycache__", "models") \
+                or d.name in models:
             continue
-        if any(iter_gguf(d)):
+        try:
+            has_gguf = any(p.suffix == ".gguf" for p in d.iterdir())
+        except OSError:
+            continue
+        if has_gguf:
             warn(f"dir on disk not in defaults.toml: {d.name}")
 
 
@@ -246,6 +249,8 @@ def generate(base: dict, machine: dict, keys: list[str],
 
         for g in groups:
             settings = resolve_settings(base, machine, key, model, g["relpath"])
+            if not g["complete"]:
+                continue
             draft = settings.get("model-draft")
             if draft and not draft.startswith("/"):
                 if not draft_warned and not (dirpath / draft).is_file():
@@ -253,8 +258,14 @@ def generate(base: dict, machine: dict, keys: list[str],
                          f"{draft} (run scripts/{key}.sh to download it)")
                 draft_warned = True
                 settings["model-draft"] = f"{dir_display}/{draft}"
-            size_gb = math.ceil(sum((dirpath / s).stat().st_size
-                                    for s in g["shards"]) / 1e9)
+            try:
+                size_bytes = sum((dirpath / s).stat().st_size
+                                 for s in g["shards"])
+            except OSError as e:
+                warn(f"{key}: cannot stat shard for {g['relpath']}: {e}; "
+                     f"skipping group")
+                continue
+            size_gb = math.ceil(size_bytes / 1e9)
             name = f"{short}-{quant_of(Path(g['relpath']).name)}-{size_gb}GB"
             n = used_names.get(name, 0) + 1
             used_names[name] = n
@@ -325,6 +336,7 @@ def main() -> None:
     text = generate(base, machine, keys, args.root, args.machine)
 
     out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(out.name + ".tmp")
     tmp.write_text(text)
     os.replace(tmp, out)

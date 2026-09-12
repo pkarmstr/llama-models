@@ -96,8 +96,8 @@ top-p = "0.95"
 # ── Model catalog (folded in from models.toml, 2026-09-11) ──────────
 #
 # Each [models."<dir>"] section names a directory under models/ (or at
-# the repo top level during the migration window). No file names are
-# listed here: generate-config traverses the directory itself and
+# the repo top level — legacy pre-migration layout fallback).
+# No file names are listed here: generate-config traverses the directory itself and
 # serves every *.gguf it finds (shard groups grouped, mmproj/imatrix/
 # dflash/mtp files skipped). Use `exclude` globs to hide files, and
 # `overrides` (glob-matched on the first shard's path) for per-quant
