@@ -7,7 +7,7 @@ set -eu
 cd "$(dirname "$0")/.."
 set -a; . ./.env 2>/dev/null || true; set +a
 podman run --rm -e HF_TOKEN -e UV_QUIET=1 \
-	-v "$PWD/models/DeepSeek-V4-Flash-0731-GGUF:/data" \
+	-v "$PWD/models/DeepSeek-V4-Flash-0731-GGUF:/data:z" \
 	ghcr.io/astral-sh/uv:python3.12-bookworm \
 	uvx hf download --quiet --local-dir /data --max-workers 1 \
 	unsloth/DeepSeek-V4-Flash-0731-GGUF \

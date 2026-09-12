@@ -79,7 +79,12 @@ env. The file lists live in the generated scripts, not in the toml files.
 
 - [x] AGENTS.md
 - [x] make the hf script output json (`--quiet` was good enough)
-- [ ] make sure the perms are correct for the hf volume mount (add `:z` to the end?)
+- [x] make sure the perms are correct for the hf volume mount (add `:z` to the end?)
+  — resolved: added `:z` to the download-script volume mount so it
+  matches the llama-server quadlet (both mount the shared `models/`
+  tree with the same shared label). Currently inert — SELinux is
+  disabled on the host (verified with `getenforce`) — but correct if it
+  is ever enabled.
 - [ ] sync the changes to the directory structure and podman quadlet back with ignition repo
 - [x] add a per-machine generate command (e.g. one for nevua-ketana, one for hava-amina)
 - [ ] add a machine toml for hava-amina

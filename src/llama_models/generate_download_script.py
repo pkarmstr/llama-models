@@ -52,7 +52,9 @@ def script_text(key: str, repo: str, files: list[str]) -> str:
         '(copy .env.example to .env?)" >&2',
         f'mkdir -p "$PWD/models/{key}"',
         "podman run --rm -e HF_TOKEN -e UV_QUIET=1 \\",
-        f'\t-v "$PWD/models/{key}:/data" \\',
+        # :z = shared SELinux label; matches the llama-server quadlet,
+        # which mounts the same models/ tree with :z.
+        f'\t-v "$PWD/models/{key}:/data:z" \\',
         f"\t{IMAGE} \\",
         "\tuvx hf download --quiet --local-dir /data --max-workers 1 \\",
     ]

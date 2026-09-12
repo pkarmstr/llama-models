@@ -52,7 +52,7 @@ def test_script_text_with_files():
     assert "ghcr.io/astral-sh/uv" in text
     assert "uvx hf download --quiet --local-dir /data --max-workers 1" in text
     # Mounts the host model dir into the container
-    assert '-v "$PWD/models/my-model:/data"' in text
+    assert '-v "$PWD/models/my-model:/data:z"' in text  # :z matches the quadlet
     assert "org__my-model-GGUF \\" in text
     assert "a.gguf b.gguf" in text
     # Ends with a newline, and every content line is either a comment,
