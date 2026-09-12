@@ -9,7 +9,7 @@ Config sources (merged in order):
     defaults.toml        [defaults] + [families.*] + [models."<dir>"]
                          catalog (shared, no file names)
     machines/<name>.toml machine [defaults], optional `include` selection,
-                         and per-model [models."<dir>"] overrides
+                         and per-model [models."<dir>"] overrides/excludes
 
 Reads the toml files, scans the model directories for *.gguf files,
 groups shards, resolves per-file settings (defaults -> machine defaults
@@ -97,11 +97,12 @@ def find_mmproj(dirpath: Path) -> Path | None:
     return cands[0]
 
 
-def group_shards(dirpath: Path, model: dict) -> list[dict]:
+def group_shards(dirpath: Path, model: dict,
+                 extra_exclude: list[str] | None = None) -> list[dict]:
     """Scan the dir and group shard files. Returns sorted group dicts:
     {"relpath": first-shard relpath, "shards": [relpaths], "complete": bool}
     """
-    exclude = model.get("exclude", [])
+    exclude = list(model.get("exclude", [])) + list(extra_exclude or [])
     groups: dict[str, list[tuple[int, int, str]]] = {}
     for p in iter_gguf(dirpath):
         rel = p.relative_to(dirpath).as_posix()
@@ -232,7 +233,8 @@ def generate(base: dict, machine: dict, keys: list[str],
             continue
 
         dir_display = f"{root}/{key}"
-        groups = group_shards(dirpath, model)
+        mmodel = machine.get("models", {}).get(key, {})
+        groups = group_shards(dirpath, model, mmodel.get("exclude", []))
         if not groups:
             warn(f"no serveable gguf files found in {key}")
             continue

@@ -14,8 +14,8 @@
 #   - `include` present -> only those model dir keys (still further
 #     filtered by --model / --family; --model wins over --family)
 
-# Optional: restrict which models this machine serves.
-# include = ["gemma-4-31B-it-GGUF", "Qwen3.8-27B-GGUF"]
+# Restrict which models this machine serves.
+include = ["Qwen3.8-27B-GGUF"]
 
 [defaults]
 # Machine-wide overrides for this hardware, e.g.:
@@ -23,19 +23,9 @@
 # ctx-size = "16384"
 
 # ── Per-model / per-file overrides for this machine ─────────────────
-#
-# The BF16 quants of the MTP repos and the 12B Gemma are large enough
-# that the full model ctx-size doesn't fit alongside the weights; cap
-# them at 32000 here.
 
-[[models."Qwen3.6-27B-MTP-GGUF".overrides]]
-match = "BF16/*"
-ctx-size = "32000"
-
-[[models."Qwen3.6-35B-A3B-MTP-GGUF".overrides]]
-match = "BF16/*"
-ctx-size = "32000"
-
-[[models."gemma-4-12b-it-GGUF".overrides]]
-match = "gemma-4-12b-it-BF16.gguf"
-ctx-size = "32000"
+# The 55GB BF16 shards are too big for this machine — drop them from
+# the generated config entirely.
+[models."Qwen3.8-27B-GGUF"]
+exclude = ["BF16/*"]
+ctx-size = "131000"

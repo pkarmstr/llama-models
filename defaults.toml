@@ -16,8 +16,10 @@
 #
 # Per-model MTP / speculative-decoding and chat-template notes come
 # from the unsloth.ai model pages (fetched 2026-09-11). ctx-size is
-# the model's maximum context window per those pages (existing
-# practical values kept where already set).
+# the model's MAXIMUM context window per those pages — a reference for
+# how far a machine may scale up. Set the practical working size per
+# model in machines/<name>.toml (machine [models.<key>] entries merge
+# over the catalog, so they win).
 
 [defaults]
 # Server-behavior params carried over from the old config.ini [*]
@@ -117,25 +119,26 @@ repo = "unsloth/Qwen3.5-9B-GGUF"
 family = "qwen35"
 ctx-size = "262144"
 
-# unsloth.ai/docs/models/qwen3.6 "MTP Guide" — MTP layers are built
-# into the GGUFs of this repo; unsloth recommends
-# --spec-type draft-mtp --spec-draft-n-max 2 (2 is the best starting
-# point; performance is hardware-dependent, try 1-6). MTP needs ~1GB
-# extra RAM/VRAM headroom.
+# unsloth.ai/docs/models/qwen3.6 "MTP Guide" — 262,144 (256K) max
+# context, extendable to 1M via YaRN. MTP layers are built into the
+# GGUFs of this repo; unsloth recommends --spec-type draft-mtp
+# --spec-draft-n-max 2 (2 is the best starting point; performance is
+# hardware-dependent, try 1-6). MTP needs ~1GB extra RAM/VRAM headroom.
 [models."Qwen3.6-27B-MTP-GGUF"]
 repo = "unsloth/Qwen3.6-27B-MTP-GGUF"
 family = "qwen36"
-ctx-size = "128000"
+ctx-size = "262144"
 spec-type = "draft-mtp"
 spec-draft-n-max = "2"
 
-# unsloth.ai/docs/models/qwen3.6 "MTP Guide" — same MTP setup as the
-# 27B MTP repo (layers built in, --spec-draft-n-max 2 recommended;
-# MoE models see a smaller ~1.15-1.25x speedup than dense).
+# unsloth.ai/docs/models/qwen3.6 "MTP Guide" — same 256K (262,144)
+# max context as the 27B. Same MTP setup as the 27B MTP repo (layers
+# built in, --spec-draft-n-max 2 recommended; MoE models see a smaller
+# ~1.15-1.25x speedup than dense).
 [models."Qwen3.6-35B-A3B-MTP-GGUF"]
 repo = "unsloth/Qwen3.6-35B-A3B-MTP-GGUF"
 family = "qwen36"
-ctx-size = "128000"
+ctx-size = "262144"
 spec-type = "draft-mtp"
 spec-draft-n-max = "2"
 # Carried over from the retired non-MTP 35B-A3B entry.
@@ -148,7 +151,7 @@ presence-penalty = "1.5"
 [models."Qwen3.8-27B-GGUF"]
 repo = "unsloth/Qwen3.8-27B-GGUF"
 family = "qwen38"
-ctx-size = "124000"
+ctx-size = "262144"
 spec-type = "draft-mtp"
 spec-draft-n-max = "4"
 reasoning-format = "deepseek"
