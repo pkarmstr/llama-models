@@ -1,8 +1,8 @@
 # machines/nevua-ketana.toml — machine-specific config for nevua-ketana.
 #
-#   uv run generate_config.py nevua-ketana
-#   uv run generate_config.py nevua-ketana --model gemma-4-31B-it-GGUF
-#   uv run generate_config.py nevua-ketana --family gemma
+#   uv run generate-config nevua-ketana
+#   uv run generate-config nevua-ketana --model gemma-4-31B-it-GGUF
+#   uv run generate-config nevua-ketana --family gemma
 #
 # Merge order per section:
 #   defaults.toml [defaults] -> this file's [defaults] -> family

@@ -8,31 +8,37 @@ config files:
   generator scans the dirs)
 - `machines/<name>.toml` — per-machine model selection + per-file
   overrides
-- `generate_config.py` — toml files + `models/` scan → `llama-server-config.ini`
-- `generate_download_script.py` — interactive file picker → `scripts/<model>.sh`
+- `src/llama_models/generate_config.py` — toml files + `models/` scan →
+  `llama-server-config.ini` (entry point: `generate-config`)
+- `src/llama_models/generate_download_script.py` — interactive file
+  picker → `scripts/<model>.sh` (entry point: `generate-download-script`)
 
 See `AGENTS.md` for layout and warnings (do not search `models/`).
 
 ## Usage
 
-This is a uv project (scripts-only, `package = false`). Set up the
-environment once, then run the scripts through `uv run`:
+This is a uv project; the tools live in `src/llama_models` and are
+exposed as console entry points. Set up the environment once, then run
+the tools through `uv run`:
 
 ```sh
 uv sync                            # create .venv from uv.lock
 
-uv run generate_config.py                    # all models, no machine overrides
-uv run generate_config.py nevua-ketana       # all models + machine overrides
-uv run generate_config.py nevua-ketana \
-    --model gemma-4-31B-it-GGUF              # only that model dir
-uv run generate_config.py nevua-ketana \
-    --family gemma                           # only that family
-uv run generate_config.py --help             # options: --model, --family,
-                                             # --defaults, --machines-dir,
-                                             # --root, --out
+uv run generate-config                    # all models, no machine overrides
+uv run generate-config nevua-ketana       # all models + machine overrides
+uv run generate-config nevua-ketana \
+    --model gemma-4-31B-it-GGUF           # only that model dir
+uv run generate-config nevua-ketana \
+    --family gemma                        # only that family
+uv run generate-config --help             # options: --model, --family,
+                                          # --defaults, --machines-dir,
+                                          # --root, --out
 
-uv run generate_download_script.py # interactive; writes scripts/<model>.sh
+uv run generate-download-script           # interactive; writes scripts/<model>.sh
 ```
+
+After `uv sync` you can also invoke the entry points directly from
+`.venv/bin/` (or activate the venv).
 
 `--model` wins over `--family`. A machine file may set a top-level
 `include = ["<dir key>", ...]` to restrict which models it serves; its
