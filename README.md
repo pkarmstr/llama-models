@@ -8,7 +8,7 @@ config files:
   generator scans the dirs)
 - `machines/<name>.toml` — per-machine model selection + per-file
   overrides
-- `generate-config.py` — toml files + `models/` scan → `llama-server-config.ini`
+- `generate_config.py` — toml files + `models/` scan → `llama-server-config.ini`
 - `generate_download_script.py` — interactive file picker → `scripts/<model>.sh`
 
 See `AGENTS.md` for layout and warnings (do not search `models/`).
@@ -21,13 +21,13 @@ environment once, then run the scripts through `uv run`:
 ```sh
 uv sync                            # create .venv from uv.lock
 
-uv run generate-config.py                    # all models, no machine overrides
-uv run generate-config.py nevua-ketana       # all models + machine overrides
-uv run generate-config.py nevua-ketana \
+uv run generate_config.py                    # all models, no machine overrides
+uv run generate_config.py nevua-ketana       # all models + machine overrides
+uv run generate_config.py nevua-ketana \
     --model gemma-4-31B-it-GGUF              # only that model dir
-uv run generate-config.py nevua-ketana \
+uv run generate_config.py nevua-ketana \
     --family gemma                           # only that family
-uv run generate-config.py --help             # options: --model, --family,
+uv run generate_config.py --help             # options: --model, --family,
                                              # --defaults, --machines-dir,
                                              # --root, --out
 
@@ -62,3 +62,4 @@ env. The file lists live in the generated scripts, not in the toml files.
 - [ ] add model size in GB to the name in the llama-config
 - [x] create an actual uv project
 - [ ] add tests
+- [ ] use uvx instead of uv in the podman container? https://huggingface.co/docs/huggingface_hub/en/guides/cli

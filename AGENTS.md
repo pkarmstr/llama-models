@@ -6,8 +6,8 @@
   the `[models.*]` catalog (dir names only; no file names; per-model
   MTP/spec + chat-template settings from the unsloth.ai pages)
 - `machines/<name>.toml` — per-machine model selection + per-file overrides
-- `generate-config.py` — reads the toml files + scans `models/` -> `llama-server-config.ini`
-  (`generate-config.py [machine] [--model KEY] [--family FAM]`)
+- `generate_config.py` — reads the toml files + scans `models/` -> `llama-server-config.ini`
+  (`generate_config.py [machine] [--model KEY] [--family FAM]`)
 - `generate_download_script.py` — interactive picker -> `scripts/<model>.sh`
 - `scripts/` — generated per-model download scripts (run on the host, not in the container)
 - `models/` — **contains many very large GGUF model files (multi-GB each)**

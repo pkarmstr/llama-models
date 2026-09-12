@@ -3,11 +3,11 @@
 #   [defaults]   merged into every generated ini section.
 #   [families.*] merged in per model via its `family` key in [models.*].
 #   [models.*]   the shared catalog of known models (dir names only; no
-#                file names — generate-config.py scans the dirs itself).
+#                file names — generate_config.py scans the dirs itself).
 #
 # Machine-specific model selection and overrides (including per-file
 # `overrides`) live in machines/<name>.toml and are applied on top of
-# this file (see generate-config.py).
+# this file (see generate_config.py).
 #
 # Inheritance order: [defaults] -> machine [defaults] -> family
 # -> [models."<key>"] -> machine [models."<key>"] -> first matching
@@ -97,7 +97,7 @@ top-p = "0.95"
 #
 # Each [models."<dir>"] section names a directory under models/ (or at
 # the repo top level during the migration window). No file names are
-# listed here: generate-config.py traverses the directory itself and
+# listed here: generate_config.py traverses the directory itself and
 # serves every *.gguf it finds (shard groups grouped, mmproj/imatrix/
 # dflash/mtp files skipped). Use `exclude` globs to hide files, and
 # `overrides` (glob-matched on the first shard's path) for per-quant
