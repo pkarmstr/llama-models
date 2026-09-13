@@ -93,6 +93,20 @@ top-k = "64"
 temperature = "1.0"
 top-p = "0.95"
 
+# openbmb/MiniCPM5 (GitHub repo README + docs/deployment/llama_cpp.md,
+# fetched 2026-09-11) — not an unsloth model. Thinking mode is the
+# intended use: toggled via the enable_thinking chat-template kwarg
+# (built into the GGUFs). min-p = 0.0 is required on llama.cpp — the
+# framework default 0.05 causes repetitive output (per the README).
+# The recommended Think temperature differs per checkpoint, so it is
+# set in the [models.*] entries below, not here.
+[families.minicpm5]
+top-p = "0.95"
+min-p = "0.0"
+reasoning = "on"
+reasoning-preserve = "true"
+chat-template-kwargs = '{"enable_thinking":true}'
+
 # ── Model catalog (folded in from models.toml, 2026-09-11) ──────────
 #
 # Each [models."<dir>"] section names a directory under models/ (or at
@@ -258,3 +272,29 @@ model-draft = "dspark/dspark-DeepSeek-V4-Flash-0731-BF16.gguf"
 repo = "unsloth/Muse-Glimmer-30B-GGUF"
 family = "muse"
 ctx-size = "262144"
+
+# ── MiniCPM5 ─────────────────────────────────────────────────────────
+# openbmb MiniCPM5 (not unsloth; params from the official GitHub repo
+# README / docs/deployment/llama_cpp.md). Both checkpoints: 131,072
+# (128K) native max context. Think / No-Think modes via the
+# enable_thinking chat-template kwarg. No MTP in the GGUFs.
+
+# Official "Think" settings for the 1B: temperature=0.9, top_p=0.95
+# (No-think mode would be temperature=0.7 with enable_thinking=False).
+[models."MiniCPM5-1B-GGUF"]
+repo = "openbmb/MiniCPM5-1B-GGUF"
+family = "minicpm5"
+ctx-size = "131072"
+temperature = "0.9"
+
+# Official sampling recommendation for the 2B: temperature=1.0,
+# top_p=0.95, min_p=0.0 (repetition_penalty=1.05 only if output
+# repeats).
+[models."MiniCPM5-2B-GGUF"]
+repo = "openbmb/MiniCPM5-2B-GGUF"
+family = "minicpm5"
+ctx-size = "131072"
+temperature = "1.0"
+# Optional: openbmb/MiniCPM5-2B-DSpark-GGUF exists (DSpark draft model,
+# same mechanism as the DeepSeek-V4 DSpark setup above) — no drafter
+# file hosted in the local dir yet, so no spec settings here.

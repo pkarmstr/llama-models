@@ -15,7 +15,7 @@
 #     filtered by --model / --family; --model wins over --family)
 
 # Restrict which models this machine serves.
-include = ["Qwen3.8-27B-GGUF", "gemma-4-31B-it-GGUF", "Muse-Glimmer-30B-GGUF"]
+include = ["Qwen3.8-27B-GGUF", "gemma-4-31B-it-GGUF", "MiniCPM5-2B-GGUF"]
 
 [defaults]
 # Machine-wide overrides for this hardware, e.g.:
