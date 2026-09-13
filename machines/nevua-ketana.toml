@@ -15,7 +15,7 @@
 #     filtered by --model / --family; --model wins over --family)
 
 # Restrict which models this machine serves.
-include = ["Qwen3.8-27B-GGUF", "gemma-4-31B-it-GGUF"]
+include = ["Qwen3.8-27B-GGUF", "gemma-4-31B-it-GGUF", "Muse-Glimmer-30B-GGUF"]
 
 [defaults]
 # Machine-wide overrides for this hardware, e.g.:
@@ -33,3 +33,7 @@ ctx-size = "131000"
 [models."gemma-4-31B-it-GGUF"]
 exclude = ["BF16/*"]
 ctx-size = "131000"
+
+[models."Muse-Glimmer-30B-GGUF"]
+exclude = ["BF16/*"]
+ctx-size = 100000
