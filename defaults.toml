@@ -191,10 +191,12 @@ serve = false
 repo = "unsloth/gemma-4-31B-it-GGUF"
 family = "gemma"
 ctx-size = "262144"
-# MTP: unsloth's llama-server command for 31B is
-# --spec-type draft-mtp --spec-draft-n-max 4, but our local copy has
-# no mtp-*.gguf yet — re-run scripts/gemma-4-31B-it-GGUF.sh (with the
-# mtp file selected) to enable it.
+# MTP: mtp-gemma-4-31B-it.gguf is in the dir; unsloth's
+# llama-server command for 31B uses --spec-type draft-mtp
+# --spec-draft-n-max 4.
+spec-type = "draft-mtp"
+spec-draft-n-max = "4"
+model-draft = "mtp-gemma-4-31B-it.gguf"
 
 [models."gemma-4-26B-A4B-it-GGUF"]
 repo = "unsloth/gemma-4-26B-A4B-it-GGUF"
