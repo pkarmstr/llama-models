@@ -15,7 +15,7 @@
 #     filtered by --model / --family; --model wins over --family)
 
 # Restrict which models this machine serves.
-include = ["Qwen3.8-27B-GGUF"]
+include = ["Qwen3.8-27B-GGUF", "gemma-4-31B-it-GGUF"]
 
 [defaults]
 # Machine-wide overrides for this hardware, e.g.:
@@ -27,5 +27,9 @@ include = ["Qwen3.8-27B-GGUF"]
 # The 55GB BF16 shards are too big for this machine — drop them from
 # the generated config entirely.
 [models."Qwen3.8-27B-GGUF"]
+exclude = ["BF16/*"]
+ctx-size = "131000"
+
+[models."gemma-4-31B-it-GGUF"]
 exclude = ["BF16/*"]
 ctx-size = "131000"
