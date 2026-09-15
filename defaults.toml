@@ -169,7 +169,7 @@ ctx-size = "262144"
 spec-type = "draft-mtp"
 spec-draft-n-max = "4"
 reasoning-format = "deepseek"
-chat-template-file = "/llama-cpp/models/froggeric__Qwen-Fixed-Chat-Templates/chat_template.jinja"
+chat-template-file = "/llama-cpp/models/Qwen-Fixed-Chat-Templates/chat_template.jinja"
 chat-template-kwargs = '{"reasoning_effort":"medium"}'
 
 # unsloth.ai/docs/models/qwen3.8-next — 262,144 max context. MTP runs
@@ -186,11 +186,11 @@ ctx-size = "262144"
 spec-type = "draft-mtp"
 spec-draft-n-max = "5"
 model-draft = "MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf"
-chat-template-file = "/llama-cpp/models/froggeric__Qwen-Fixed-Chat-Templates/chat_template.jinja"
+chat-template-file = "/llama-cpp/models/Qwen-Fixed-Chat-Templates/chat_template.jinja"
 chat-template-kwargs = '{"reasoning_effort":"medium"}'
 
 # Not a model: jinja chat templates used via chat-template-file above.
-[models."froggeric__Qwen-Fixed-Chat-Templates"]
+[models."Qwen-Fixed-Chat-Templates"]
 repo = "froggeric/Qwen-Fixed-Chat-Templates"
 serve = false
 
