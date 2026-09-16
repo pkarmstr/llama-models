@@ -8,9 +8,7 @@ cd "$(dirname "$0")/.."
 set -a; . ./.env 2>/dev/null || true; set +a
 [ -n "${HF_TOKEN:-}" ] || echo "warning: HF_TOKEN not set (copy .env.example to .env?)" >&2
 mkdir -p "$PWD/models/MiniCPM5-2B-GGUF"
-podman run --rm -e HF_TOKEN -e UV_QUIET=1 \
-	-v "$PWD/models/MiniCPM5-2B-GGUF:/data:z" \
-	ghcr.io/astral-sh/uv:python3.12-bookworm \
-	uvx hf download --quiet --local-dir /data --max-workers 1 \
+uvx hf download --json --local-dir "$PWD/models/MiniCPM5-2B-GGUF" \
+	--max-workers 1 \
 	openbmb/MiniCPM5-2B-GGUF \
 	MiniCPM5-2B-F16.gguf MiniCPM5-2B-Q4_K_M.gguf MiniCPM5-2B-Q8_0.gguf README.md

@@ -46,13 +46,10 @@ def test_script_text_with_files():
     text = gds.script_text("my-model", "org__my-model-GGUF", ["a.gguf", "b.gguf"])
     assert text.startswith("#!/bin/sh")
     assert "set -eu" in text
-    # Generated for the host: podman + ghcr.io/astral-sh/uv + hf via uvx
-    assert "podman run --rm -e HF_TOKEN" in text
-    assert "-e UV_QUIET=1" in text
-    assert "ghcr.io/astral-sh/uv" in text
-    assert "uvx hf download --quiet --local-dir /data --max-workers 1" in text
-    # Mounts the host model dir into the container
-    assert '-v "$PWD/models/my-model:/data:z"' in text  # :z matches the quadlet
+    # Runs uvx hf directly (no container wrapping)
+    assert "podman" not in text
+    assert 'uvx hf download --json --local-dir "$PWD/models/my-model"' in text
+    assert "--max-workers 1" in text
     assert "org__my-model-GGUF \\" in text
     assert "a.gguf b.gguf" in text
     # Ends with a newline, and every content line is either a comment,
@@ -99,8 +96,8 @@ def test_script_text_has_mkdir_and_token_guard():
     text = gds.script_text("k", "org__k", ["x.gguf"])
     assert 'mkdir -p "$PWD/models/k"' in text
     assert "[ -n \"${HF_TOKEN:-}\" ]" in text
-    # guard comes before the podman invocation
-    assert text.index("HF_TOKEN not set") < text.index("podman run")
+    # guard comes before the uvx invocation
+    assert text.index("HF_TOKEN not set") < text.index("uvx hf download")
 
 
 def test_write_script_is_valid_sh(tmp_path, monkeypatch):

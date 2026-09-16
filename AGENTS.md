@@ -12,7 +12,7 @@
     `llama-server-config.ini`
     (`generate-config [machine] [--model KEY] [--family FAM]`)
   - `generate-download-script` — interactive picker -> `scripts/<model>.sh`
-- `scripts/` — generated per-model download scripts (run on the host; each script wraps `podman run` + `uvx hf` (official hf CLI package) and sources `./.env` for `HF_TOKEN`)
+- `scripts/` — generated per-model download scripts (run where `uv` is installed; each script calls `uvx hf` (official hf CLI package) directly and sources `./.env` for `HF_TOKEN`)
 - `tests/` — pytest unit tests (`uv run pytest`)
 - `models/` — **contains many very large GGUF model files (multi-GB each)**
 

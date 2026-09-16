@@ -43,8 +43,8 @@ After `uv sync` you can also invoke the entry points directly from
 ## Download scripts & HF_TOKEN
 
 The generated `scripts/*.sh` read `HF_TOKEN` from `./.env` (gitignored;
-copy `.env.example` → `.env` and fill in your token) before starting the
-podman container. Public repos work without a token; gated repos do not.
+copy `.env.example` → `.env` and fill in your token) before calling the
+`hf` CLI. Public repos work without a token; gated repos do not.
 
 ## Testing
 
@@ -71,14 +71,15 @@ spec-draft-n-max, model-draft) and chat-template info live in the
 model pages. A relative `model-draft` path is resolved against the
 model dir; the generator warns if the draft file isn't on disk yet.
 
-The generated `scripts/*.sh` are meant to be run **on the host** (they
-wrap podman + `uvx` (the official `hf` CLI package), not inside this project's
-env. The file lists live in the generated scripts, not in the toml files.
+The generated `scripts/*.sh` are meant to be run where `uv` is installed
+(e.g. inside this project's dev container; they call `uvx hf` (the
+official `hf` CLI package) directly — no container wrapping). The file
+lists live in the generated scripts, not in the toml files.
 
 ## TODO
 
 - [x] AGENTS.md
-- [x] make the hf script output json (`--quiet` was good enough)
+- [x] make the hf script output json (using `--json`)
 - [x] make sure the perms are correct for the hf volume mount (add `:z` to the end?)
   — resolved: added `:z` to the download-script volume mount so it
   matches the llama-server quadlet (both mount the shared `models/`

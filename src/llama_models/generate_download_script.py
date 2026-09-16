@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a podman-wrapped download script for a Hugging Face repo.
+"""Generate a download script for a Hugging Face repo.
 
 Usage:
     generate-download-script
@@ -7,10 +7,10 @@ Usage:
 Prompts for a repo name, shows a git-add-i style file picker, writes
 scripts/<key>.sh, and exits.
 
-The generated scripts are run by the USER ON THE HOST (they need podman
-and the public ghcr.io/astral-sh/uv image, which runs the official `hf`
-CLI package on the fly via `uvx`); they are never executed by the
-generator.
+The generated scripts run `uvx hf` (the official `hf` CLI package,
+https://pypi.org/project/hf/, published by Hugging Face) directly — they
+are intended to be run where `uv` is installed, not wrapped in a
+container; they are never executed by the generator.
 
 Stdlib only, except `huggingface_hub` (a project dependency, installed
 by `uv sync`), which is imported at module top.
@@ -27,12 +27,6 @@ from huggingface_hub import HfApi
 # Repo root: two levels up from src/llama_models/
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "scripts"
-# No official HF-CLI container image exists (the ghcr.io/huggingface/
-# huggingface-cli name in the original plan was a hallucination).
-# ghcr.io/astral-sh/uv is public and is the default image Hugging Face
-# itself uses for its Jobs; `uvx` installs the official `hf` CLI package
-# (https://pypi.org/project/hf/, published by Hugging Face) on the fly.
-IMAGE = "ghcr.io/astral-sh/uv:python3.12-bookworm"
 # A key must be a plain filename component (no spaces, quotes, '/').
 KEY_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
@@ -51,12 +45,8 @@ def script_text(key: str, repo: str, files: list[str]) -> str:
         '[ -n "${HF_TOKEN:-}" ] || echo "warning: HF_TOKEN not set '
         '(copy .env.example to .env?)" >&2',
         f'mkdir -p "$PWD/models/{key}"',
-        "podman run --rm -e HF_TOKEN -e UV_QUIET=1 \\",
-        # :z = shared SELinux label; matches the llama-server quadlet,
-        # which mounts the same models/ tree with :z.
-        f'\t-v "$PWD/models/{key}:/data:z" \\',
-        f"\t{IMAGE} \\",
-        "\tuvx hf download --quiet --local-dir /data --max-workers 1 \\",
+        f'uvx hf download --json --local-dir "$PWD/models/{key}" \\',
+        "\t--max-workers 1 \\",
     ]
     if files:
         lines.append(f"\t{repo} \\")

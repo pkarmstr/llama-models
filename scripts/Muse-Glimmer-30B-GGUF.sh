@@ -8,9 +8,7 @@ cd "$(dirname "$0")/.."
 set -a; . ./.env 2>/dev/null || true; set +a
 [ -n "${HF_TOKEN:-}" ] || echo "warning: HF_TOKEN not set (copy .env.example to .env?)" >&2
 mkdir -p "$PWD/models/Muse-Glimmer-30B-GGUF"
-podman run --rm -e HF_TOKEN -e UV_QUIET=1 \
-	-v "$PWD/models/Muse-Glimmer-30B-GGUF:/data:z" \
-	ghcr.io/astral-sh/uv:python3.12-bookworm \
-	uvx hf download --quiet --local-dir /data --max-workers 1 \
+uvx hf download --json --local-dir "$PWD/models/Muse-Glimmer-30B-GGUF" \
+	--max-workers 1 \
 	unsloth/Muse-Glimmer-30B-GGUF \
 	BF16/Muse-Glimmer-30B-BF16-00001-of-00002.gguf BF16/Muse-Glimmer-30B-BF16-00002-of-00002.gguf Muse-Glimmer-30B-UD-Q4_K_XL.gguf Muse-Glimmer-30B-UD-Q5_K_XL.gguf Muse-Glimmer-30B-UD-Q6_K_XL.gguf Muse-Glimmer-30B-UD-Q8_K_XL.gguf README.md dflash-kquant.gguf mmproj-Muse-Glimmer-30B-BF16.gguf mmproj-Muse-Glimmer-30B-Q8_0.gguf mmproj-kquant.gguf
