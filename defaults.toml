@@ -25,7 +25,7 @@
 # Server-behavior params carried over from the old config.ini [*]
 # section. Deliberately NO sampling params here: temperature/top-p/
 # top-k/min-p etc. are set per family from the guides only.
-flash-attn = "on"
+flash-attn = "true"
 jinja = "true"
 load-mode = "none"   # replaces the old mmap = false (llama.cpp deprecates
                       # --mmap/--mlock/--direct-io in favor of --load-mode:
@@ -66,18 +66,18 @@ top-k = "20"
 min-p = "0.0"
 presence-penalty = "0.0"
 repeat-penalty = "1.0"
-reasoning = "on"
+reasoning = "true"
 reasoning-preserve = "true"
 
 # unsloth.ai/docs/models/gemma-4 — Google's default Gemma 4 parameters.
-# reasoning = on is carried over from the old config.ini, not from the
+# reasoning = true is carried over from the old config.ini, not from the
 # guide (Gemma 4 thinking is actually toggled via a <|think|> token in
 # the system prompt).
 [families.gemma]
 temperature = "1.0"
 top-p = "0.95"
 top-k = "64"
-reasoning = "on"
+reasoning = "true"
 
 # unsloth.ai/docs/models/muse-glimmer — Meta's default Muse Glimmer
 # parameters.
@@ -103,7 +103,7 @@ top-p = "0.95"
 [families.minicpm5]
 top-p = "0.95"
 min-p = "0.0"
-reasoning = "on"
+reasoning = "true"
 reasoning-preserve = "true"
 chat-template-kwargs = '{"enable_thinking":true}'
 

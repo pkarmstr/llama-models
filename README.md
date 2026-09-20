@@ -15,6 +15,13 @@ config files:
 
 See `AGENTS.md` for layout and warnings (do not search `models/`).
 
+## Config conventions
+
+- **Boolean values in the toml files use `"true"` / `"false"`** (as
+  strings, like every other ini value). llama.cpp also accepts
+  `"on"`/`"off"`/`"1"`/`"0"`/`"enabled"`/`"disabled"` (case-sensitive),
+  but this repo standardizes on `true`/`false` for consistency.
+
 ## Usage
 
 This is a uv project; the tools live in `src/llama_models` and are
