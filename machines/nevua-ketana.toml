@@ -33,11 +33,14 @@ ctx-size = "131000"
 [models."gemma-4-31B-it-GGUF"]
 exclude = ["BF16/*"]
 ctx-size = "131000"
+
 # Full GPU offload for the single-file Q8_K_XL, but keep the KV cache
 # in RAM.
-overrides = [
-    { match = "gemma-4-31B-it-UD-Q8_K_XL.gguf", ngl = "99", no-kv-offload = "true" },
-]
+[[models."gemma-4-31B-it-GGUF".overrides]]
+match = "gemma-4-31B-it-UD-Q8_K_XL.gguf"
+ngl = "99"
+no-kv-offload = "true"
+ctx-checkpoints = "0"
 
 [models."Muse-Glimmer-30B-GGUF"]
 exclude = ["BF16/*"]

@@ -167,7 +167,8 @@ repo = "unsloth/Qwen3.8-27B-GGUF"
 family = "qwen38"
 ctx-size = "262144"
 spec-type = "draft-mtp"
-spec-draft-n-max = "4"
+spec-draft-n-max = "1"
+spec-draft-n-min = "1"
 reasoning-format = "deepseek"
 chat-template-file = "/llama-cpp/models/Qwen-Fixed-Chat-Templates/chat_template.jinja"
 chat-template-kwargs = '{"reasoning_effort":"medium"}'
@@ -184,7 +185,9 @@ repo = "unsloth/Qwen3.8-Flash-Next-GGUF"
 family = "qwen38"
 ctx-size = "262144"
 spec-type = "draft-mtp"
-spec-draft-n-max = "5"
+spec-draft-n-max = "1"
+spec-draft-n-min = "1"
+reasoning-format = "deepseek"
 model-draft = "MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf"
 chat-template-file = "/llama-cpp/models/Qwen-Fixed-Chat-Templates/chat_template.jinja"
 chat-template-kwargs = '{"reasoning_effort":"medium"}'
@@ -209,7 +212,8 @@ ctx-size = "262144"
 # llama-server command for 31B uses --spec-type draft-mtp
 # --spec-draft-n-max 4.
 spec-type = "draft-mtp"
-spec-draft-n-max = "4"
+spec-draft-n-max = "1"
+spec-draft-n-min = "1"
 model-draft = "mtp-gemma-4-31B-it.gguf"
 
 [models."gemma-4-26B-A4B-it-GGUF"]
