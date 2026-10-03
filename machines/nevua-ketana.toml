@@ -40,7 +40,7 @@ ctx-size = "131000"
 match = "gemma-4-31B-it-UD-Q8_K_XL.gguf"
 ngl = "99"
 no-kv-offload = "true"
-ctx-checkpoints = "0"
+ctx-checkpoints = "1"
 
 [models."Muse-Glimmer-30B-GGUF"]
 exclude = ["BF16/*"]
