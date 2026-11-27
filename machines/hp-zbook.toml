@@ -24,7 +24,6 @@ ctx-size = "262144"
 
 # ── Per-model / per-file overrides for this machine ─────────────────
 
-# The 55GB BF16 shards are too big for this machine — drop them from
-# the generated config entirely.
 [models."Qwen3.8-Flash-Next-GGUF"]
+load-mode = "mmap"
 
