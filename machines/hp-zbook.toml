@@ -1,0 +1,29 @@
+# machines/nevua-ketana.toml — machine-specific config for nevua-ketana.
+#
+#   uv run generate-config nevua-ketana
+#   uv run generate-config nevua-ketana --model gemma-4-31B-it-GGUF
+#   uv run generate-config nevua-ketana --family gemma
+#
+# Merge order per section:
+#   defaults.toml [defaults] -> this file's [defaults] -> family
+#   -> defaults.toml [models."<key>"] -> this file's [models."<key>"]
+#   -> first matching override (defaults.toml, then this file)
+#
+# Selection:
+#   - no `include` key  -> every servable model in defaults.toml
+#   - `include` present -> only those model dir keys (still further
+#     filtered by --model / --family; --model wins over --family)
+
+# Restrict which models this machine serves.
+include = ["Qwen3.8-Flash-Next-GGUF"]
+
+[defaults]
+# Machine-wide overrides for this hardware, e.g.:
+# parallel = "2"
+ctx-size = "262144"
+
+# ── Per-model / per-file overrides for this machine ─────────────────
+
+[models."Qwen3.8-Flash-Next-GGUF"]
+load-mode = "mmap"
+

@@ -176,10 +176,11 @@ chat-template-kwargs = '{"reasoning_effort":"medium"}'
 # unsloth.ai/docs/models/qwen3.8-next — 262,144 max context. MTP runs
 # via a separate shared MTP module (excludes embed_tokens, shares it
 # with the main model, saves ~1-2GB):
-#   -md MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf
+#   -md MTP/mtp-Qwen3.8-Flash-Next-Q8_0.gguf
 #   --spec-type draft-mtp --spec-draft-n-max 5
 # The module (2.8GB) is listed in scripts/Qwen3.8-Flash-Next-GGUF.sh;
 # run it before relying on the spec settings below.
+# the `shared` MTP files don't work with llama.cpp anymore
 [models."Qwen3.8-Flash-Next-GGUF"]
 repo = "unsloth/Qwen3.8-Flash-Next-GGUF"
 family = "qwen38"
@@ -188,7 +189,7 @@ spec-type = "draft-mtp"
 spec-draft-n-max = "1"
 spec-draft-n-min = "1"
 reasoning-format = "deepseek"
-model-draft = "MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf"
+model-draft = "MTP/mtp-Qwen3.8-Flash-Next-Q8_0.gguf"
 chat-template-file = "/llama-cpp/models/Qwen-Fixed-Chat-Templates/chat_template.jinja"
 chat-template-kwargs = '{"reasoning_effort":"medium"}'
 
