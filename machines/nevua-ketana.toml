@@ -15,7 +15,8 @@
 #     filtered by --model / --family; --model wins over --family)
 
 # Restrict which models this machine serves.
-include = ["Qwen3.8-27B-GGUF", "gemma-4-31B-it-GGUF", "MiniCPM5-2B-GGUF"]
+include = ["Qwen3.8-27B-GGUF", "gemma-4-31B-it-GGUF", "MiniCPM5-2B-GGUF",
+           "Qwen4-35B-A3B-GGUF"]
 
 [defaults]
 # Machine-wide overrides for this hardware, e.g.:
@@ -49,3 +50,19 @@ ctx-size = 100000
 [models."MiniCPM5-2B-GGUF"]
 ngl = "99"
 split-mode = "none"
+
+# Qwen4: 48GB VRAM + 32GB RAM (80GB total). Largest quant that fits
+# at 256K context with load-mode none (all weights, incl. the ~21GB
+# engram shard, live in memory): UD-Q6_K_XL at 52.2GB, leaving ~28GB
+# for the KV cache + runtime. The Q8 quants (Q8_0 60.0GB, UD-Q8_K_XL
+# 62.3GB) would leave only ~18-20GB for 256K KV — too tight — so they
+# are excluded along with BF16 (112.8GB). UD-Q4_K_XL (36.2GB) stays
+# as the fallback option.
+# load-mode none overrides the catalog's mmap (the user does not want
+# mmap here); with the engram fully in RAM the SSD lazy-load is moot,
+# so lazy-mode is switched off as well.
+[models."Qwen4-35B-A3B-GGUF"]
+exclude = ["BF16/*", "Q8_0/*", "UD-Q8_K_XL/*"]
+ctx-size = "262144"
+load-mode = "none"
+lazy-mode = "off"

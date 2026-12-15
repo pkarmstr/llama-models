@@ -15,7 +15,8 @@
 # section — each section is fully self-contained.
 #
 # Per-model MTP / speculative-decoding and chat-template notes come
-# from the unsloth.ai model pages (fetched 2026-09-11). ctx-size is
+# from the unsloth.ai model pages (fetched 2026-09-11; Qwen4 and
+# GLM-5.3-Flash added 2026-12-15). ctx-size is
 # the model's MAXIMUM context window per those pages — a reference for
 # how far a machine may scale up. Set the practical working size per
 # model in machines/<name>.toml (machine [models.<key>] entries merge
@@ -69,6 +70,20 @@ repeat-penalty = "1.0"
 reasoning = "true"
 reasoning-preserve = "true"
 
+# unsloth.ai/docs/models/qwen4 — hybrid thinking model. Family
+# defaults are the THINKING-mode settings (the guide's default; use
+# thinking for coding and agentic tasks). Non-thinking mode:
+# temperature 0.7, top-p 0.8, presence-penalty 1.5, --reasoning off.
+# Small quants (UD-IQ1_S / UD-IQ1_M / UD-IQ2_XXS) can loop: use
+# min-p 0.01 + presence-penalty 1.5 there.
+[families.qwen4]
+temperature = "1.0"
+top-p = "0.95"
+top-k = "20"
+min-p = "0.0"
+presence-penalty = "0.0"
+repeat-penalty = "1.0"
+
 # unsloth.ai/docs/models/gemma-4 — Google's default Gemma 4 parameters.
 # reasoning = true is carried over from the old config.ini, not from the
 # guide (Gemma 4 thinking is actually toggled via a <|think|> token in
@@ -92,6 +107,16 @@ top-k = "64"
 [families.deepseek]
 temperature = "1.0"
 top-p = "0.95"
+
+# unsloth.ai/docs/models/glm-5.3-flash — Z.ai GLM-5.3-Flash (aka
+# ox-alpha). "Default settings (most tasks)" for the thinking model;
+# it runs Max reasoning by default, so the effort is passed
+# explicitly ("low" / "high" are the other options). The DeepSWE
+# profile is temperature 0.95, top-p 1.0.
+[families.glm53]
+temperature = "1.0"
+top-p = "0.95"
+chat-template-kwargs = '{"reasoning_effort":"max"}'
 
 # openbmb/MiniCPM5 (GitHub repo README + docs/deployment/llama_cpp.md,
 # fetched 2026-09-11) — not an unsloth model. Thinking mode is the
@@ -192,6 +217,28 @@ reasoning-format = "deepseek"
 model-draft = "MTP/mtp-Qwen3.8-Flash-Next-Q8_0.gguf"
 chat-template-file = "/llama-cpp/models/Qwen-Fixed-Chat-Templates/chat_template.jinja"
 chat-template-kwargs = '{"reasoning_effort":"medium"}'
+
+# unsloth.ai/docs/models/qwen4 — 1,048,576 (1M) native context. The
+# n-gram embedding table (engram) is the last shard of every quant
+# (the engram/ folder holds alternate-precision copies for --ple
+# swaps); llama.cpp must read it from SSD on demand, which is what
+# saves >30% of RAM/VRAM:
+#   --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU
+# MTP head is built into every GGUF — no separate MTP file, no -md
+# (MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf in the dir is redundant and is
+# skipped by the mtp- prefix anyway). Draft depth 2 is the
+# recommended default (~1.3x decode; depths 3-4 are slower).
+# Suggested output length: up to 262,144 reasoning tokens, 131,072
+# for the final answer on agentic tasks.
+[models."Qwen4-35B-A3B-GGUF"]
+repo = "unsloth/Qwen4-35B-A3B-GGUF"
+family = "qwen4"
+ctx-size = "1048576"
+spec-type = "draft-mtp"
+spec-draft-n-max = "2"
+load-mode = "mmap"
+lazy-mode = "on"
+ot = "per_layer_token_embd=CPU"
 
 # Not a model: jinja chat templates used via chat-template-file above.
 [models."Qwen-Fixed-Chat-Templates"]
@@ -303,3 +350,20 @@ temperature = "1.0"
 # Optional: openbmb/MiniCPM5-2B-DSpark-GGUF exists (DSpark draft model,
 # same mechanism as the DeepSeek-V4 DSpark setup above) — no drafter
 # file hosted in the local dir yet, so no spec settings here.
+
+# ── GLM ──────────────────────────────────────────────────────────────
+# unsloth.ai/docs/models/glm-5.3-flash — Z.ai GLM-5.3-Flash (aka
+# ox-alpha), 320B (18B active) multimodal, 1,048,576 (1M) max
+# context. MTP is built into the GGUFs (no extra module or -md file);
+# keep the draft depth at 2 — longer drafts slow inference down (up
+# to 3.3x faster decode at long context). MTP needs the day-zero
+# llama.cpp PR (ggml-org/llama.cpp#27754, i.e. the unslothai fork's
+# glm5next/upstream branch). 1-bit UD-IQ1_S fits ~100GB; 3-bit needs
+# 128GB. Shard_Rewrite/ holds first-shard .gguf_file placeholders
+# only — they never match the *.gguf scan, so nothing to exclude.
+[models."GLM-5.3-Flash-GGUF"]
+repo = "unsloth/GLM-5.3-Flash-GGUF"
+family = "glm53"
+ctx-size = "1048576"
+spec-type = "draft-mtp"
+spec-draft-n-max = "2"
